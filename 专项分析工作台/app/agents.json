@@ -1,0 +1,235 @@
+{
+  "_说明": "ACP 代理注册表。command 在 PATH（含 nvm / Homebrew 目录）中查找；strip_env 中的变量启动前移除，确保走订阅登录而不是按量 API Key。",
+  "agents": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "vendor": "Anthropic",
+      "command": "claude-agent-acp",
+      "args": [],
+      "package": "@agentclientprotocol/claude-agent-acp@0.119.0",
+      "color": "#CC785C",
+      "quota": "Claude 订阅（Pro / Max）",
+      "login_hint": "点「登录」会打开终端运行 claude-agent-acp --cli auth login --claudeai，在浏览器里用 Claude 订阅账号授权",
+      "strip_env": [
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_USE_BEDROCK",
+        "CLAUDE_CODE_USE_VERTEX"
+      ],
+      "login_args": [
+        "--cli",
+        "auth",
+        "login",
+        "--claudeai"
+      ],
+      "readonly_mode": "plan",
+      "env": {
+        "CLAUDE_CODE_THINKING_DISPLAY": "summarized"
+      },
+      "system_append": "Language: the user reads Simplified Chinese. Write ALL of your thinking/reasoning in Simplified Chinese (简体中文), not English, and keep progress notes between tool calls in Chinese too. 思考过程请全程用简体中文。"
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "vendor": "OpenAI",
+      "command": "codex-acp",
+      "args": [],
+      "auth_method": "chat-gpt",
+      "package": "@agentclientprotocol/codex-acp@2.16.1",
+      "color": "#10A37F",
+      "quota": "ChatGPT 订阅（Plus / Pro）",
+      "login_hint": "点「登录」会打开终端运行 codex login，选择 Sign in with ChatGPT",
+      "strip_env": [
+        "OPENAI_API_KEY",
+        "CODEX_API_KEY"
+      ],
+      "login_cmd": "codex",
+      "login_args": [
+        "login"
+      ],
+      "readonly_mode": "read-only"
+    },
+    {
+      "id": "gemini",
+      "name": "Antigravity",
+      "vendor": "Google（Gemini）",
+      "command": "agy",
+      "args": [
+        "acp"
+      ],
+      "auth_method": "oauth-personal",
+      "package": "https://antigravity.google/cli/install.sh",
+      "color": "#4285F4",
+      "quota": "Google 账号额度（Google AI Pro / Ultra）",
+      "login_hint": "点「登录」会打开终端运行 agy acp --login，在浏览器里用 Google 账号授权",
+      "strip_env": [
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GOOGLE_GENAI_USE_VERTEXAI"
+      ],
+      "login_args": [
+        "acp",
+        "--login"
+      ],
+      "readonly_mode": "plan"
+    }
+  ],
+  "_models说明": "GPT / Gemini 的版本号会自动跟随：value 形如「前缀-版本号-系列名」的条目，工作台会换成代理报出的该系列最新版（model_follow.py），这里写的版本只是查不到时的兜底，id 只是稳定的键，出新版本不用改这里。对话框里可选的模型白名单。agent 指由哪个 ACP 代理运行，value 是该代理 configOptions 里 model 的取值；efforts 只作未连接时的展示兜底，连接后以代理实时给出的思考强度列表为准。",
+  "models": [
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.6",
+      "vendor": "Anthropic",
+      "agent": "claude",
+      "value": "opus",
+      "default_effort": "high",
+      "efforts": [
+        {
+          "value": "low",
+          "name": "Low"
+        },
+        {
+          "value": "medium",
+          "name": "Medium"
+        },
+        {
+          "value": "high",
+          "name": "High"
+        },
+        {
+          "value": "xhigh",
+          "name": "Xhigh"
+        },
+        {
+          "value": "max",
+          "name": "Max"
+        }
+      ]
+    },
+    {
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "vendor": "Anthropic",
+      "agent": "claude",
+      "value": "fable",
+      "default_effort": "high",
+      "efforts": [
+        {
+          "value": "low",
+          "name": "Low"
+        },
+        {
+          "value": "medium",
+          "name": "Medium"
+        },
+        {
+          "value": "high",
+          "name": "High"
+        },
+        {
+          "value": "xhigh",
+          "name": "Xhigh"
+        },
+        {
+          "value": "max",
+          "name": "Max"
+        }
+      ]
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT 6.2 Astra",
+      "vendor": "OpenAI",
+      "agent": "codex",
+      "value": "gpt-6.2-astra",
+      "default_effort": "high",
+      "efforts": [
+        {
+          "value": "low",
+          "name": "Low"
+        },
+        {
+          "value": "medium",
+          "name": "Medium"
+        },
+        {
+          "value": "high",
+          "name": "High"
+        },
+        {
+          "value": "xhigh",
+          "name": "Xhigh"
+        },
+        {
+          "value": "max",
+          "name": "Max"
+        },
+        {
+          "value": "ultra",
+          "name": "Ultra"
+        }
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT 6.2 Sol",
+      "vendor": "OpenAI",
+      "agent": "codex",
+      "value": "gpt-6.2-sol",
+      "default_effort": "high",
+      "efforts": [
+        {
+          "value": "low",
+          "name": "Low"
+        },
+        {
+          "value": "medium",
+          "name": "Medium"
+        },
+        {
+          "value": "high",
+          "name": "High"
+        },
+        {
+          "value": "xhigh",
+          "name": "Xhigh"
+        },
+        {
+          "value": "max",
+          "name": "Max"
+        },
+        {
+          "value": "ultra",
+          "name": "Ultra"
+        }
+      ]
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "vendor": "Google",
+      "agent": "gemini",
+      "value": "gemini-4-neon",
+      "default_effort": "high",
+      "efforts": [
+        {
+          "value": "low",
+          "name": "Low"
+        },
+        {
+          "value": "medium",
+          "name": "Medium"
+        },
+        {
+          "value": "high",
+          "name": "High"
+        },
+        {
+          "value": "xhigh",
+          "name": "Extra"
+        }
+      ]
+    }
+  ]
+}

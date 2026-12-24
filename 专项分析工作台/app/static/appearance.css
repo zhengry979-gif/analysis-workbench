@@ -1,0 +1,641 @@
+/* 一站式分析工作台｜外观：浅色 / 深色两套（v1.49，2026-12-18）
+   本人要求整站参考 Antigravity：近黑底、1px 细分割线、低对比灰字、无装饰；做成可切换的浅色 / 深色。
+   - 最后加载，压过 theme.css（含旧的 ?skin= 配色）和 topbar.css。切换由 theme-mode.js 给 <html> 打 data-theme。
+   - 主色不用彩色：深色模式主操作是白底黑字，浅色模式是黑底白字；只有链接、代码用一支低饱和的蓝。
+   - 今日黄、朱红照旧只标「今天 / 待你处理」和「阻断 / 逾期」，深色下换成压暗的底色。
+   - 界面标题改无衬线（Antigravity 全站无衬线）；稿件纸面（.paper）的宋体 / Times 版式不动，只换深色下的颜色。
+   改颜色只改下面两组变量；后面的规则只处理写死了颜色的地方。 */
+
+/* ================================================================ 变量：浅色 */
+html[data-theme="light"] {
+  color-scheme: light;
+  --desk: #f7f7f8;
+  --desk-2: #efeff1;
+  --ink: #1b1b1d;
+  --pine: #1b1b1d;
+  --pine-deep: #000000;
+  --pine-soft: #ededef;
+  --on-accent: #ffffff;
+  --today: #ffd400;
+  --today-soft: #fff6c7;
+  --today-ink: #6b5200;
+  --seal: #c2371f;
+  --seal-soft: #fbeae6;
+
+  --bg: #ffffff;
+  --tint: var(--desk);
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #e9e9ec;
+  --text: var(--ink);
+  --text-2: #45454a;
+  --muted: #6e6e75;
+  --faint: #9d9da4;
+  --border: #e7e7ea;
+  --border-strong: #d6d6db;
+  --border-hover: #8a8a92;
+  --accent: var(--pine);
+  --accent-hover: var(--pine-deep);
+  --accent-soft: var(--pine-soft);
+  --link: #1a5fd0;
+  --code-bg: #f1f3f7;
+  --code-ink: #2b5aa8;
+  --good: #1b1b1d;
+  --good-soft: #ededef;
+  --ok: #1b1b1d;
+  --bad: var(--seal);
+  --bad-soft: var(--seal-soft);
+  --danger: var(--seal);
+  --danger-soft: var(--seal-soft);
+  --warn: #8a6100;
+  --warn-soft: var(--today-soft);
+  --wb-canvas: var(--desk);
+  --wb-ink-subtle: #55555c;
+  --scrollbar-thumb: #cfcfd5;
+  --chart-grid: #dcdce1;
+  --overlay: rgba(10, 10, 12, 0.32);
+
+  --paper-bg: #ffffff;
+  --paper-text: #000000;
+  --paper-2: #222222;
+  --paper-link: #1b436e;
+  --paper-line: #b9bcc4;
+  --paper-head: #eef0f4;
+  --paper-quote: #f5f7fa;
+  --paper-kp: #eef4fd;
+  --paper-kp-line: #b9cff0;
+}
+
+/* ================================================================ 变量：深色（Antigravity） */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --desk: #0a0a0a;
+  --desk-2: #141414;
+  --ink: #ececec;
+  --pine: #ececec;
+  --pine-deep: #ffffff;
+  --pine-soft: #222222;
+  --on-accent: #0a0a0a;
+  --today: #ffd400;
+  --today-soft: #2c2812;
+  --today-ink: #ffd84d;
+  --seal: #ff6b5a;
+  --seal-soft: #2e1714;
+
+  --bg: #111111;
+  --tint: var(--desk);
+  --surface: #111111;
+  --surface-2: #181818;
+  --surface-3: #232323;
+  --text: var(--ink);
+  --text-2: #c2c2c2;
+  --muted: #8e8e8e;
+  --faint: #6b6b6b;
+  --border: #232323;
+  --border-strong: #333333;
+  --border-hover: #6a6a6a;
+  --accent: var(--pine);
+  --accent-hover: var(--pine-deep);
+  --accent-soft: var(--pine-soft);
+  --link: #8ab4f8;
+  --code-bg: #1c1e22;
+  --code-ink: #a8c7fa;
+  --good: #d6d6d6;
+  --good-soft: #1f1f1f;
+  --ok: #d6d6d6;
+  --bad: var(--seal);
+  --bad-soft: var(--seal-soft);
+  --danger: var(--seal);
+  --danger-soft: var(--seal-soft);
+  --warn: #e3b341;
+  --warn-soft: var(--today-soft);
+  --wb-canvas: var(--desk);
+  --wb-ink-subtle: #a0a0a0;
+  --scrollbar-thumb: #3a3a3a;
+  --scrollbar-track: transparent;
+  --chart-grid: #2e2e2e;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --paper-bg: #121212;
+  --paper-text: #dedede;
+  --paper-2: #a8a8a8;
+  --paper-link: #8ab4f8;
+  --paper-line: #353535;
+  --paper-head: #1b1b1b;
+  --paper-quote: #171717;
+  --paper-kp: #151a22;
+  --paper-kp-line: #2a3546;
+
+  /* 原 Agent 胶囊的玻璃：深色下用深底 */
+  --glass: color-mix(in srgb, #1a1a1a 72%, transparent);
+  --glass-line: #333333;
+  --glass-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.7);
+}
+
+/* ================================================================ 字体：界面全无衬线 */
+html[data-theme] {
+  --serif: var(--font);
+  --serif-en: var(--font);
+  --times: var(--font);
+}
+html[data-theme] .hb-fit {
+  --times: var(--font);
+}
+html[data-theme] :where(h1, h2, h3):not(.paper *) {
+  font-family: var(--font);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* ================================================================ 底色、链接、选区 */
+html[data-theme] body,
+html[data-theme] body.tint,
+html[data-theme] body.wb-wide {
+  background: var(--desk);
+  color: var(--text);
+}
+/* 只压过 theme.css 的全局 a（同为最低优先级），各模块自己给链接定的颜色不受影响 */
+:where(html[data-theme]) a {
+  color: var(--link);
+}
+html[data-theme] ::selection {
+  background: color-mix(in srgb, var(--link) 34%, transparent);
+  color: inherit;
+}
+html[data-theme] :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--border-hover);
+}
+html[data-theme] code {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-radius: 4px;
+}
+html[data-theme] pre code {
+  background: none;
+}
+html[data-theme] * {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track, transparent);
+}
+
+/* ================================================================ 按钮、输入 */
+html[data-theme] .btn {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+html[data-theme] .btn:hover {
+  background: var(--surface-2);
+  border-color: var(--border-hover);
+}
+html[data-theme] .btn.primary,
+html[data-theme] .btn.primary:hover {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--on-accent);
+}
+html[data-theme] .btn.primary:hover {
+  background: var(--pine-deep);
+  border-color: var(--pine-deep);
+}
+html[data-theme] :where(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
+  background-color: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+html[data-theme] :where(input, textarea)::placeholder {
+  color: var(--faint);
+}
+html[data-theme] input[type=checkbox],
+html[data-theme] input[type=radio] {
+  accent-color: var(--pine);
+}
+
+/* ================================================================ 顶栏：分区条不再是浅底块，只留当前项的浅色底 */
+html[data-theme] .site-header,
+html[data-theme] .site-header.scrolled,
+html[data-theme] body.tint:not(.has-subnav) .site-header {
+  background: var(--desk);
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme] .topbar .tb-nav {
+  background: transparent;
+  border-color: transparent;
+}
+html[data-theme] .topbar .tb-nav a:hover:not(.active) {
+  background: var(--surface-2);
+}
+html[data-theme] .topbar .tb-nav a.active,
+html[data-theme] .topbar .tb-nav a.active:hover {
+  background: var(--surface-3);
+  border-color: transparent;
+}
+html[data-theme] .tb-tip {
+  background: var(--surface-3);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+html[data-theme] .tb-tip kbd {
+  color: var(--muted);
+}
+
+/* ================================================================ 弹窗、菜单、浮层 */
+html[data-theme] dialog,
+html[data-theme] .wb-dialog,
+html[data-theme] .wb-menu,
+html[data-theme] .rail-menu,
+html[data-theme] .cmdk,
+html[data-theme] .wb-toast {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+html[data-theme] dialog::backdrop {
+  background: var(--overlay);
+}
+
+/* ================================================================ 稿件纸面：版式不动，只换颜色 */
+html[data-theme] .paper {
+  --paper-ink: var(--paper-text);
+  background: var(--paper-bg);
+  border-color: var(--border);
+  color: var(--paper-text);
+}
+html[data-theme] .paper p.md-note {
+  color: var(--paper-2);
+}
+html[data-theme] .paper figcaption {
+  color: var(--paper-2);
+}
+html[data-theme] .paper a {
+  color: var(--paper-link);
+  text-decoration-color: color-mix(in srgb, var(--paper-link) 40%, transparent);
+}
+html[data-theme] .paper blockquote {
+  border-left-color: var(--paper-line);
+  background: var(--paper-quote);
+}
+html[data-theme] .paper hr {
+  border-top-color: var(--paper-line);
+}
+html[data-theme] .paper code {
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+html[data-theme] .paper pre {
+  background: var(--paper-quote);
+}
+html[data-theme] .paper th,
+html[data-theme] .paper td {
+  border-color: var(--paper-line);
+}
+html[data-theme] .paper th {
+  background: var(--paper-head);
+}
+html[data-theme] .paper .md-callout {
+  border-color: var(--paper-line);
+  background: var(--paper-quote);
+}
+html[data-theme] .paper > .kp {
+  border-color: var(--paper-kp-line);
+  background-color: var(--paper-kp);
+}
+/* 深色下正文里手动改过颜色的字（<span style="color:…"> 或 <strong style="color:…">，调色板全是深色；只认以 color 开头的行内样式，编辑模式给块加的 outline-color 之类不算）：亮度翻转、色相不变，深红变浅红 */
+html[data-theme="dark"] .paper :is(span, strong, b, em, i, u, mark, a, font):is([style^="color"], [style*=";color"], [style*="; color"], [color]):not(:is([style^="color"], [style*=";color"], [style*="; color"], [color]) *) {
+  filter: invert(1) hue-rotate(180deg);
+}
+/* 图片、图表保持原样；深色下给白底图一圈细边免得发飘 */
+html[data-theme="dark"] .paper img {
+  border-radius: 4px;
+}
+
+/* ================================================================ 写死颜色的地方
+   以下逐条替换旧样式里写死的白底、白字、绿灰半透明；浅色模式下取值与原来相同或只换成中性灰。 */
+
+/* ---- 主色底上的字：主色在深色模式是白，字要反过来 */
+html[data-theme] :is(
+  .btn.primary,
+  .is-done.cr-cell, .is-done.cr-bar,
+  .btn.toggle[aria-pressed="true"],
+  .wb-toc-tab:hover,
+  .wg-state.is-done,
+  .rd-stamp.is-on,
+  .rd-run,
+  .pk-opt.is-on,
+  .hb-inbox-body:hover .hb-inbox-go,
+  .ced-launch,
+  .ibx-btn:hover,
+  .ibx-btn.is-sug:hover,
+  .wr-check button.is-on[data-check="done"],
+  .report-card:hover .rc-go,
+  .ag-send-circle.stop,
+  .ag-collab-badge,
+  .ver-chip[aria-pressed="true"],
+  .wb-tools .btn.toggle.tb-ic[aria-pressed="true"]
+) {
+  color: var(--on-accent);
+}
+html[data-theme] .wb-tools .btn.toggle[aria-pressed="true"] {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--on-accent);
+}
+html[data-theme] .is-done.cr-cell span {
+  color: color-mix(in srgb, var(--on-accent) 72%, transparent);
+}
+html[data-theme] .cr-dbar.is-in span {
+  color: var(--on-accent);
+}
+html[data-theme] .rd-boxes .rd-box svg {
+  stroke: var(--on-accent);
+}
+
+/* ---- 今日黄：黄底上的字一律深色；浅黄底上的字用 --today-ink */
+html[data-theme] .cr-today span,
+html[data-theme] .nav-badge {
+  color: #1a1a1a;
+}
+html[data-theme] :is(button.is-todo.cr-cell, button.is-todo.cr-bar, .cr-node.is-todo, .hb-proj-todo:not(:empty), .wg-state.is-review) {
+  color: var(--today-ink);
+}
+html[data-theme="dark"] :is(button.is-todo.cr-cell, button.is-todo.cr-bar, .cr-node.is-todo i, .wg-state.is-review),
+html[data-theme="dark"] .cr-legend .lg.is-todo::before {
+  border-color: #8a7420;
+}
+html[data-theme="dark"] .ag-bolt-btn[aria-pressed="true"] {
+  color: var(--today-ink);
+}
+
+/* ---- 撰写中的斜纹：白缝换成卡片底色 */
+html[data-theme] :is(.is-active.cr-cell, .is-active.cr-bar, .is-active.cr-proj) {
+  background: repeating-linear-gradient(-45deg, var(--pine-soft) 0 6px, var(--surface) 6px 12px);
+}
+html[data-theme] .cr-legend .lg.is-active::before {
+  background: repeating-linear-gradient(-45deg, var(--pine-soft) 0 3px, var(--surface) 3px 6px);
+}
+html[data-theme] :is(.pr-state, .wg-state.is-active) {
+  background: repeating-linear-gradient(-45deg, var(--pine-soft) 0 5px, var(--surface) 5px 10px);
+}
+html[data-theme="dark"] :is(.is-active.cr-cell, .is-active.cr-bar, .is-active.cr-proj, .pr-state, .wg-state.is-active) {
+  --pine-soft: #2c2c2c;
+}
+html[data-theme] .cr-node.is-active i {
+  background: var(--surface);
+}
+
+/* ---- 朱红：深色下稍压暗，红底白字仍看得清 */
+html[data-theme="dark"] {
+  --seal: #ec5a47;
+}
+html[data-theme] :is(.rd-stale, .rd-chip.is-on, .fl-errors) {
+  color: var(--seal);
+}
+
+/* ---- 悬停浅灰底（原来写死的绿灰 / 黑色半透明） */
+html[data-theme] :is(
+  .wb-tab:hover:not(.active),
+  .wg-versions a:hover, .wg-tabs a:hover,
+  .wr-pages a:hover,
+  .sb-toc a:hover,
+  .sb-in-row:hover,
+  .wb-toc .toc-fold:hover, .wb-toc .toc-rail:hover,
+  .wb-toc .toc-item:hover,
+  .ag-pick-btn:hover,
+  .ag-ctx-ring:hover,
+  .ag-mode-btn:hover
+) {
+  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+html[data-theme] .wb-toc .toc-item.active {
+  background: var(--surface-3);
+  color: var(--text);
+}
+html[data-theme] .ag-msg.user :where(code) {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+html[data-theme] .cmdk::backdrop,
+html[data-theme] dialog.wb-dialog[open]::backdrop,
+html[data-theme] dialog.ced::backdrop {
+  background: var(--overlay);
+}
+
+/* ---- 白底控件、白底面板 */
+html[data-theme] .x-switch::after,
+html[data-theme] :is(
+  .wg-dlg .wg-drop.has-file,
+  .wg-dlg select,
+  .fl-arch input,
+  .ib-diff,
+  .pk-opt,
+  .pk-add input,
+  .sb-op,
+  .wb-frame,
+  .paper .wb-diff-card,
+  .paper .wb-diff-btn,
+  .wb-shell > .wb-toc,
+  .wb-shell.toc-collapsed > .wb-toc
+) {
+  background: var(--surface);
+}
+html[data-theme] :is(
+  .ag-sub,
+  .ag-prompt-btn,
+  .ag-tool,
+  .ag-plan,
+  .ag-compose-card,
+  .wb-sideq-head,
+  .wb-sideq-form input,
+  .wb-comment-ta,
+  .paper .wb-diff-bar
+) {
+  background: var(--surface-2);
+}
+html[data-theme] :is(.wb-sideq-form input:focus, .wb-comment-ta:focus, .paper .wb-diff-ta:focus) {
+  background: var(--surface);
+  border-color: var(--border-hover);
+}
+html[data-theme] .ag-compose-card:focus-within {
+  border-color: var(--border-hover);
+}
+html[data-theme] :is(.wb-sq-x:hover, .wb-sq-q) {
+  background: var(--surface-3);
+}
+html[data-theme] .wb-toolbar,
+html[data-theme] .wb-rev-nav {
+  background: var(--surface);
+}
+html[data-theme] .site-header {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* 图片、PDF、网页稿的舞台：内容本身是白底，浅色保持白，深色给深灰底 */
+html[data-theme="dark"] :is(.wg-stage, .wg-stage.is-pdf, .wg-doc, .wr-stage) {
+  background: var(--desk-2);
+}
+html[data-theme="dark"] :is(.lb-img, .ced-stage svg.ced-svg) {
+  background: #ffffff;
+}
+
+/* ---- 改稿差异 */
+html[data-theme="dark"] .wb-diff-banner {
+  border-color: #2a3546;
+  background: #151a22;
+}
+html[data-theme="dark"] .paper .wb-diff-pane.before {
+  background: #241514;
+}
+html[data-theme="dark"] .paper .wb-diff-pane.after {
+  background: #13211a;
+}
+html[data-theme="dark"] .paper .wb-diff-pane.before .wb-diff-pane-head {
+  color: #f08a7e;
+}
+html[data-theme="dark"] .paper .wb-diff-pane.after .wb-diff-pane-head {
+  color: #7fd4a0;
+}
+html[data-theme="dark"] .paper .wb-diff-ta {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+html[data-theme="dark"] .paper .wb-diff-btn.keep-before:hover {
+  background: #2e1714;
+  border-color: #6b2c25;
+}
+html[data-theme="dark"] .paper .wb-diff-card.current {
+  background: #1d1413;
+}
+html[data-theme="dark"] .paper del.rev-del {
+  color: #f08a7e;
+  text-decoration-color: #f08a7e;
+}
+html[data-theme="dark"] .paper ins.rev-ins {
+  color: #8ab4f8;
+  text-decoration-color: #8ab4f8;
+}
+html[data-theme="dark"] .paper .wb-diff-label {
+  color: #f08a7e;
+}
+html[data-theme] .wb-rev-btn.primary {
+  background: var(--pine);
+  color: var(--on-accent);
+}
+html[data-theme] .wb-rev-btn.primary:hover {
+  background: var(--pine-deep);
+}
+html[data-theme="dark"] .ib-diff .is-add {
+  background: #13211a;
+}
+html[data-theme="dark"] .ib-diff .is-del {
+  background: #241514;
+}
+html[data-theme="dark"] .sb-old del,
+html[data-theme="dark"] .sb-old:not(:has(del)) {
+  background: rgba(236, 90, 71, 0.14);
+}
+
+/* ---- Agent 对话：用户气泡、发送键、提示条，改成中性 */
+html[data-theme] .ag-msg.user {
+  background: var(--surface-3);
+  color: var(--text);
+}
+html[data-theme] .ag-msg.user .ctx {
+  border-top-color: var(--border-strong);
+  color: var(--muted);
+}
+html[data-theme] .ag-send-circle {
+  background: var(--pine);
+  color: var(--on-accent);
+}
+html[data-theme] .ag-send-circle:hover {
+  background: var(--pine-deep);
+}
+html[data-theme] .ag-send-circle:disabled {
+  background: var(--surface-3);
+  color: var(--faint);
+}
+html[data-theme] .wb-toast {
+  background: var(--surface-3);
+  color: var(--text);
+}
+html[data-theme] .tb-tip {
+  background: var(--surface-3);
+  color: var(--text);
+}
+html[data-theme] .tb-tip kbd {
+  border-color: var(--border-strong);
+  color: var(--muted);
+}
+html[data-theme] .ag-status[data-s="busy"]::before,
+html[data-theme] .wb-diff-dot {
+  background: var(--link);
+}
+html[data-theme] .ag-spinner {
+  border-top-color: var(--link);
+}
+html[data-theme] .ag-ctx-ring .ctx-track {
+  stroke: var(--surface-3);
+}
+html[data-theme] .ag-ctx-ring .ctx-arc {
+  stroke: var(--link);
+}
+html[data-theme] .wb-sideq-quote {
+  border-left-color: var(--border-hover);
+  background: var(--surface-2);
+}
+html[data-theme] .wb-sideq-foot button {
+  color: var(--link);
+}
+html[data-theme] .wb-sideq-foot button:hover {
+  background: var(--surface-2);
+}
+html[data-theme="dark"] .ag-loc-pill {
+  border-color: #2a3546;
+  background: #151a22;
+  color: #a8c7fa;
+}
+html[data-theme="dark"] .ag-loc-pill:hover,
+html[data-theme="dark"] .ag-loc-pill.is-active {
+  border-color: #3d5478;
+  background: #1b2433;
+  color: #c6dafc;
+}
+html[data-theme="dark"] .ag-att-state {
+  background: rgba(0, 0, 0, 0.6);
+}
+html[data-theme="dark"] .deleg-role[data-role="plan"],
+html[data-theme="dark"] .deleg-role[data-role="copy"] {
+  background: #151a22;
+  color: #a8c7fa;
+}
+html[data-theme="dark"] .deleg-role[data-role="work"],
+html[data-theme="dark"] .deleg-role[data-role="review"] {
+  background: #13211a;
+  color: #7fd4a0;
+}
+
+/* ---- 正文定位、批注的黄色高亮：深色下压暗 */
+html[data-theme="dark"] .paper [data-src-start].has-comment {
+  background: rgba(255, 212, 0, 0.08);
+}
+html[data-theme="dark"] :is(#paper .wb-loc-hit, #paper tr.wb-loc-hit td, #paper tr.wb-loc-hit th) {
+  background: rgba(255, 212, 0, 0.12);
+}
+html[data-theme="dark"] #paper mark.wb-loc-mark {
+  background: #8a7420;
+  color: #fff;
+}
+html[data-theme="dark"] .paper mark {
+  background: #5c4e14;
+  color: inherit;
+}
+html[data-theme="dark"] .paper.sb-paper .sb-noted {
+  background: rgba(255, 212, 0, 0.14);
+}
+
+/* ---- ⌘K 当前项：Antigravity 式的浅灰底，不用主色实底 */
+html[data-theme] .cmdk-item.is-on {
+  background: var(--surface-3);
+  color: var(--text);
+}
+html[data-theme] .cmdk-item.is-on .cmdk-hint {
+  color: var(--muted);
+}

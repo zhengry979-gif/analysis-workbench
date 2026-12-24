@@ -1,0 +1,6 @@
+#!/bin/zsh
+# agent-ask：把一件事派给另一个模型（Gemini Neon / GPT Astra / GPT Sol，版本自动取最新），在后台跑完交回结果。
+# 用法见 agent-ask --help；说明见 专项分析工作台/README.md「多模型协作」。
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" >/dev/null 2>&1
+exec python3 -B -X utf8 "${0:A:h}/../app/agent_ask.py" "$@"

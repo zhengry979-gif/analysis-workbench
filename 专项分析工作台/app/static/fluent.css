@@ -1,0 +1,690 @@
+/* 一站式分析工作台｜外观：Windows 11 Fluent（v1.54，2026-12-21）
+   本人在四套参考图里选了「风格 B」：左侧导航窗格 + 顶部标题栏（居中搜索框）、Mica 底色上放白色内容层、
+   4px 圆角控件 / 8px 圆角卡片、强调色只给主操作、选中项和进行中的状态；稿件页仿 Word（doc-shell.js / doc-shell.css）：
+   标题栏、功能区、左右窗格、灰色画布上的白纸、底部状态栏（fluent.js）。
+   - 最后加载，压过 appearance.css / topbar.css / theme.css。浅色 / 深色两套，仍由 theme-mode.js 切换。
+   - 稿件纸面（.paper）的宋体 / Times 版式不动，只把纸放到画布中间。
+   - Agent 玻璃胶囊现在只在过程资料子页面里用，样式不动。
+   - 要退回上一版外观：index.html 去掉 fluent.css、fluent.js 两行即可（稿件页另见 doc-shell.js）。 */
+
+/* ================================================================ 变量 */
+html[data-theme="light"] {
+  --fl-accent: #005fb8;
+  --fl-accent-hover: #0a6cc6;
+  --fl-accent-press: #004c93;
+  --fl-accent-line: #004c93;
+  --fl-on-accent: #ffffff;
+  --fl-accent-soft: #e3eef9;
+  --fl-accent-soft-line: #a9c9ea;
+  --fl-accent-text: #005fb8;
+  --fl-mica: #eef1f6;
+  --fl-layer: #f9f9f9;
+  --fl-card: #ffffff;
+  --fl-stroke: #e5e5e5;
+  --fl-stroke-card: #ebebeb;
+  --fl-ctl-bottom: #c8c8c8;
+  --fl-subtle: rgba(0, 0, 0, 0.037);
+  --fl-subtle-2: rgba(0, 0, 0, 0.06);
+  --fl-done: #f2f2f2;
+  --fl-done-ink: #3b3b3b;
+  --fl-done-bar: #d6d6d6;
+  --fl-canvas: #f0f0f0;
+  --fl-flyout-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+
+  --desk: var(--fl-mica);
+  --desk-2: var(--fl-mica);
+  --ink: #1b1b1b;
+  --bg: var(--fl-layer);
+  --surface: var(--fl-card);
+  --surface-2: #f6f6f6;
+  --surface-3: #ededed;
+  --text-2: #5f5f5f;
+  --muted: #6b6b6b;
+  --faint: #959595;
+  --border: var(--fl-stroke);
+  --border-strong: #d1d1d1;
+  --border-hover: #8a8a8a;
+  --seal: #c42b1c;
+  --seal-soft: #fde7e9;
+  --link: var(--fl-accent-text);
+  --code-ink: #0a5aa6;
+  --scrollbar-thumb: #c4c4c4;
+}
+html[data-theme="dark"] {
+  --fl-accent: #60cdff;
+  --fl-accent-hover: #5ab9e7;
+  --fl-accent-press: #51a5ce;
+  --fl-accent-line: #4fb4e3;
+  --fl-on-accent: #000000;
+  --fl-accent-soft: #19374a;
+  --fl-accent-soft-line: #2d6a8c;
+  --fl-accent-text: #99ebff;
+  --fl-mica: #202020;
+  --fl-layer: #272727;
+  --fl-card: #2b2b2b;
+  --fl-stroke: #383838;
+  --fl-stroke-card: #333333;
+  --fl-ctl-bottom: #4a4a4a;
+  --fl-subtle: rgba(255, 255, 255, 0.06);
+  --fl-subtle-2: rgba(255, 255, 255, 0.09);
+  --fl-done: #333333;
+  --fl-done-ink: #d6d6d6;
+  --fl-done-bar: #5a5a5a;
+  --fl-canvas: #1c1c1c;
+  --fl-flyout-shadow: 0 8px 16px rgba(0, 0, 0, 0.36);
+
+  --desk: var(--fl-mica);
+  --desk-2: var(--fl-mica);
+  --ink: #ffffff;
+  --bg: var(--fl-layer);
+  --surface: var(--fl-card);
+  --surface-2: #2f2f2f;
+  --surface-3: #383838;
+  --text-2: #d0d0d0;
+  --muted: #a8a8a8;
+  --faint: #7c7c7c;
+  --border: var(--fl-stroke);
+  --border-strong: #454545;
+  --border-hover: #8a8a8a;
+  --seal: #ff99a4;
+  --seal-soft: #442726;
+  --link: var(--fl-accent-text);
+  --code-ink: #99ebff;
+  --scrollbar-thumb: #4a4a4a;
+}
+html[data-theme] {
+  --fl-nav: 248px;
+  --fl-title: 48px;
+  --dock-top: 48px;
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --serif: var(--font);
+  --serif-en: var(--font);
+  --times: var(--font);
+  background: var(--fl-mica);
+}
+
+/* ================================================================ 控件：按钮、输入框、菜单、对话框、提示 */
+html[data-theme] body .btn {
+  border-radius: 4px;
+  border-color: var(--fl-stroke);
+  border-bottom-color: var(--fl-ctl-bottom);
+  background: var(--fl-card);
+  color: var(--ink);
+  box-shadow: none;
+}
+html[data-theme] body .btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fl-card) 90%, var(--ink) 4%);
+  border-color: var(--fl-stroke);
+  border-bottom-color: var(--fl-ctl-bottom);
+}
+html[data-theme] body .btn.primary,
+html[data-theme] body .btn.primary:hover:not(:disabled) {
+  border-color: var(--fl-accent-line);
+  background: var(--fl-accent);
+  color: var(--fl-on-accent);
+}
+html[data-theme] body .btn.primary:hover:not(:disabled) {
+  background: var(--fl-accent-hover);
+}
+html[data-theme] body .btn.primary:active:not(:disabled) {
+  background: var(--fl-accent-press);
+}
+html[data-theme] body :is(input[type="text"], input[type="search"], input:not([type]), textarea, select):not(.ag-input):not([class*="cap-"]) {
+  border-radius: 4px;
+}
+html[data-theme] body :is(.btn, input, textarea, select, a, button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+html[data-theme] body :is(.wb-menu, .rail-menu, .cmdk) {
+  border: 1px solid var(--fl-stroke);
+  border-radius: 8px;
+  background: var(--fl-card);
+  box-shadow: var(--fl-flyout-shadow);
+}
+html[data-theme] body .wb-menu-item {
+  border-radius: 4px;
+}
+html[data-theme] body .wb-menu-item:hover {
+  background: var(--fl-subtle-2);
+}
+html[data-theme] body dialog.wb-dialog {
+  border: 1px solid var(--fl-stroke);
+  border-radius: 8px;
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.18);
+}
+html[data-theme] body dialog.wb-dialog .dlg-foot {
+  background: var(--surface-2);
+  border-top: 1px solid var(--fl-stroke);
+}
+html[data-theme] body .tb-tip {
+  border: 1px solid var(--fl-stroke);
+  border-radius: 4px;
+  background: var(--fl-card);
+  color: var(--ink);
+  box-shadow: var(--fl-flyout-shadow);
+}
+html[data-theme] body .tb-tip kbd {
+  border-color: var(--fl-stroke);
+  color: var(--muted);
+}
+
+/* ================================================================ 全站：左侧导航窗格 + 顶部标题栏（稿件页除外，稿件页另有自己的标签栏） */
+html[data-theme] body:not(.wb-wide),
+html[data-theme] body.tint:not(.wb-wide) {
+  padding-top: var(--fl-title);
+  padding-left: var(--fl-nav);
+  background: transparent;
+}
+/* 内容层：Mica 底上一块浅色面板，左上角 8px 圆角 */
+body:not(.wb-wide)::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: var(--fl-title);
+  left: var(--fl-nav);
+  right: 0;
+  bottom: 0;
+  border: 1px solid var(--fl-stroke);
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 8px;
+  background: var(--fl-layer);
+}
+body:not(.wb-wide) .site-header,
+body:not(.wb-wide) .site-header.scrolled,
+body.tint:not(.has-subnav):not(.wb-wide) .site-header {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--fl-nav);
+  border: 0;
+  background: var(--fl-mica);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* 应用名：标题栏左端（在导航窗格顶上） */
+body:not(.wb-wide) .site-header::before {
+  content: "专项分析工作台";
+  display: flex;
+  align-items: center;
+  height: var(--fl-title);
+  padding-left: 46px;
+  color: var(--ink);
+  font-size: 12px;
+  background: no-repeat 18px 50% / 18px 18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect width='18' height='18' rx='4' fill='%23005fb8'/%3E%3Cpath d='M5.5 4h5l2.5 2.5V14h-7.5z' fill='none' stroke='%23fff' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M7.5 9.5h3.5M7.5 11.8h3.5' stroke='%23fff' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+body:not(.wb-wide) .site-header .topbar,
+body:has(.hb-fit) .site-header .topbar {
+  display: block;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 4px 6px 0;
+}
+
+/* ---- 导航项：图标 + 名称，当前项灰底 + 左侧一条强调色竖线 */
+body:not(.wb-wide) .site-header .topbar .tb-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav a,
+body:not(.wb-wide) .site-header .topbar .tb-nav a.active,
+body:not(.wb-wide) .site-header .topbar .tb-nav a.active:hover {
+  justify-content: flex-start;
+  gap: 14px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav a svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav a:hover:not(.active) {
+  background: var(--fl-subtle);
+  color: var(--ink);
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav a.active,
+body:not(.wb-wide) .site-header .topbar .tb-nav a.active:hover {
+  background: var(--fl-subtle-2);
+  font-weight: 600;
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav a.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 11px;
+  bottom: 11px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--fl-accent);
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav .tb-label,
+body:not(.wb-wide) .site-header .topbar .tb-nav a.active .tb-label {
+  display: inline;
+}
+/* 分组：定期（周报到每周一游）、工具（扩展） */
+body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="weekly"],
+body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="ext"] {
+  margin-top: 30px;
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="weekly"]::after,
+body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="ext"]::after {
+  content: "定期";
+  display: block;
+  position: absolute;
+  left: 14px;
+  top: -24px;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="ext"]::after {
+  content: "工具";
+}
+/* 热点资讯待筛条数：名称右侧的强调色小圆角块 */
+body:not(.wb-wide) .site-header .topbar .tb-nav a .nav-badge,
+body:not(.wb-wide) .site-header .topbar .tb-nav a.active .nav-badge {
+  position: static;
+  margin: 0 0 0 auto;
+  min-width: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fl-accent);
+  color: var(--fl-on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* ---- 标题栏：居中搜索框，右侧 Agent / 明暗 / 重启 / 新建 */
+body:not(.wb-wide) .site-header .top-actions {
+  position: fixed;
+  z-index: 61;
+  top: 0;
+  left: var(--fl-nav);
+  right: 0;
+  height: var(--fl-title);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 14px;
+  background: var(--fl-mica);
+}
+body:not(.wb-wide) .site-header .top-actions .tb-icon {
+  width: 36px;
+  height: 32px;
+  border-radius: 4px;
+  color: var(--text-2);
+}
+body:not(.wb-wide) .site-header .top-actions .tb-icon:hover {
+  background: var(--fl-subtle);
+  color: var(--ink);
+}
+body:not(.wb-wide) .site-header .top-actions .tb-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.6;
+}
+body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette] {
+  position: absolute;
+  left: 50%;
+  transform: translateX(calc(-50% - var(--fl-nav) / 2));
+  width: min(480px, 38vw);
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--fl-stroke);
+  border-bottom-color: var(--fl-ctl-bottom);
+  background: var(--fl-card);
+  color: var(--muted);
+}
+body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette]::before {
+  content: "找稿、章节或操作（⌘K）";
+  order: 1;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette] svg {
+  order: 2;
+  margin-left: auto;
+  width: 15px;
+  height: 15px;
+}
+body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette]:hover {
+  background: color-mix(in srgb, var(--fl-card) 94%, var(--ink) 3%);
+}
+body:not(.wb-wide) .site-header .top-actions .wb-agent-btn[aria-pressed="true"] {
+  background: var(--fl-subtle-2);
+  color: var(--ink);
+}
+body:not(.wb-wide) .site-header .top-actions .tb-new {
+  height: 32px;
+  margin-left: 10px;
+  padding: 0 14px 0 11px;
+  gap: 7px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+/* 新建菜单从按钮下方弹出 */
+body:not(.wb-wide) #top-new-menu {
+  top: 44px;
+}
+
+/* ---- 页脚贴在内容层底部 */
+body:not(.wb-wide) .wb-foot {
+  color: var(--muted);
+}
+
+/* ---- 窗口较窄：导航窗格收成 48px 图标栏（名称在悬停提示里） */
+@media (max-width: 1100px) {
+  html[data-theme] {
+    --fl-nav: 56px;
+  }
+  body:not(.wb-wide) .site-header::before {
+    content: "";
+    padding-left: 0;
+  }
+  body:not(.wb-wide) .site-header .topbar .tb-nav .tb-label,
+  body:not(.wb-wide) .site-header .topbar .tb-nav a.active .tb-label,
+  body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="weekly"]::after,
+  body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="ext"]::after {
+    display: none;
+  }
+  body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="weekly"],
+  body:not(.wb-wide) .site-header .topbar .tb-nav a[data-nav="ext"] {
+    margin-top: 14px;
+  }
+  body:not(.wb-wide) .site-header .topbar .tb-nav a .nav-badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 15px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 14px;
+  }
+  body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette] {
+    width: min(360px, 40vw);
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 720px) {
+  body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette] {
+    position: static;
+    transform: none;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette]::before {
+    display: none;
+  }
+  body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette] svg {
+    margin: 0;
+  }
+}
+
+/* ================================================================ 总览 */
+html[data-theme] body .hb-fit .hb-head h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+html[data-theme] body .hb-fit .hb-block {
+  border: 1px solid var(--fl-stroke-card);
+  border-radius: 8px;
+  background: var(--fl-card);
+  box-shadow: none;
+}
+html[data-theme] body .hb-fit .hb-block > h2,
+html[data-theme] body .hb-fit .hb-block-head h2 {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+html[data-theme] body .hb-fit .hb-search {
+  height: 28px;
+  border: 1px solid var(--fl-stroke);
+  border-bottom-color: var(--fl-ctl-bottom);
+  border-radius: 4px;
+  background: var(--fl-card);
+}
+/* Ongoing：不套外框，每一项一张行卡片（Windows 设置页的写法） */
+html[data-theme] body .hb-fit .hb-agenda-block {
+  border-color: transparent;
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+html[data-theme] body .hb-fit .hb-agenda-block > h2 {
+  padding-left: 2px;
+}
+html[data-theme] body .hb-fit .hb-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+html[data-theme] body .hb-fit .hb-col-side .hb-due,
+html[data-theme] body .hb-fit .hb-col-side .hb-due + .hb-due {
+  margin: 0;
+  border: 1px solid var(--fl-stroke-card);
+  border-radius: 6px;
+  background: var(--fl-card);
+}
+html[data-theme] body .hb-fit .hb-due.is-late,
+html[data-theme] body .hb-fit .hb-due.is-soon {
+  box-shadow: inset 3px 0 0 var(--seal);
+}
+html[data-theme] body .hb-fit .hb-due.is-soon {
+  box-shadow: none;
+}
+/* 专项列表：行悬停浅底，像数据表格 */
+html[data-theme] body .hb-fit .hb-proj {
+  border-radius: 4px;
+}
+html[data-theme] body .hb-fit .hb-proj:hover {
+  background: var(--fl-subtle);
+}
+html[data-theme] body .hb-cat {
+  border-radius: 4px;
+}
+
+/* ---- 节拍轨：已定稿浅灰、撰写中强调色实底、待建强调色虚线，今天一条强调色竖线 */
+/* 旧外观层把主色底上的字统一写成反白，选择器权重很高，这里重复类名压过它 */
+html[data-theme] body .is-done.is-done.cr-cell.cr-cell.cr-cell,
+html[data-theme] body .is-done.is-done.cr-bar.cr-bar.cr-bar {
+  border-color: var(--fl-stroke);
+  background: var(--fl-done);
+  color: var(--fl-done-ink);
+}
+html[data-theme] body .is-done.cr-cell span {
+  color: var(--muted);
+}
+html[data-theme] body a.is-done.cr-cell:hover,
+html[data-theme] body a.is-done.cr-bar:hover {
+  background: color-mix(in srgb, var(--fl-done) 88%, var(--ink) 8%);
+}
+html[data-theme] body :is(.is-active.cr-cell, .is-active.cr-bar, .is-active.cr-proj) {
+  border-color: var(--fl-accent-line);
+  background: var(--fl-accent);
+  color: var(--fl-on-accent);
+}
+html[data-theme] body :is(.is-active.cr-cell, .is-active.cr-bar, .is-active.cr-proj) :is(span, b) {
+  color: inherit;
+}
+html[data-theme] body a.is-active:is(.cr-cell, .cr-bar, .cr-proj):hover {
+  background: var(--fl-accent-hover);
+}
+html[data-theme] body :is(button.is-todo.cr-cell, button.is-todo.cr-bar) {
+  border: 1px dashed var(--fl-accent-soft-line);
+  background: var(--fl-accent-soft);
+  color: var(--fl-accent-text);
+}
+html[data-theme] body :is(button.is-todo.cr-cell, button.is-todo.cr-bar):hover {
+  border-style: solid;
+  background: var(--fl-accent-soft);
+}
+html[data-theme] body .cr-cell,
+html[data-theme] body .cr-bar,
+html[data-theme] body .cr-proj {
+  border-radius: 4px;
+}
+html[data-theme] body .cr-node i {
+  border-color: var(--ink);
+  background: var(--ink);
+  border-radius: 1px;
+}
+html[data-theme] body .cr-node.is-active i {
+  border-color: var(--fl-accent);
+  background: var(--fl-card);
+}
+html[data-theme] body .cr-node.is-todo i {
+  border: 1.5px dashed var(--fl-accent);
+  background: var(--fl-accent-soft);
+}
+html[data-theme] body .cr-node.is-todo {
+  color: var(--fl-accent-text);
+}
+html[data-theme] body .cr-cover.is-active {
+  background: repeating-linear-gradient(to right, var(--fl-accent) 0 5px, transparent 5px 9px);
+}
+html[data-theme] body .cr-dbar i {
+  border-radius: 4px;
+  background: var(--fl-done-bar);
+}
+html[data-theme] body a.cr-dbar:hover i,
+html[data-theme] body a.cr-dbar:focus-visible i {
+  background: var(--muted);
+}
+html[data-theme] body .cr-dbar.is-in span {
+  color: var(--ink);
+}
+html[data-theme] body .cr-today {
+  border-left-color: var(--fl-accent);
+}
+html[data-theme] body .cr-today span {
+  border-radius: 0 3px 3px 0;
+  background: var(--fl-accent);
+  color: var(--fl-on-accent);
+  font-weight: 600;
+}
+/* 图例跟着改 */
+html[data-theme] body .cr-legend .lg.is-done::before {
+  border: 1px solid var(--fl-stroke);
+  background: var(--fl-done);
+}
+html[data-theme] body .cr-legend .lg.is-active::before {
+  border-color: var(--fl-accent-line);
+  background: var(--fl-accent);
+}
+html[data-theme] body .cr-legend .lg.is-todo::before {
+  border: 1px dashed var(--fl-accent-soft-line);
+  background: var(--fl-accent-soft);
+}
+
+/* ================================================================ 稿件页：标题栏、功能区、两侧窗格在 doc-shell.css，这里只留画布和状态栏 */
+body.wb-wide {
+  background: var(--fl-mica);
+}
+
+/* ---- 画布：浅灰底，纸居中，四周留白，细边框 */
+html[data-theme] body.wb-wide .wb-shell > .wb-doc {
+  background: var(--fl-canvas);
+}
+html[data-theme] body.wb-wide .wb-doc .paper {
+  max-width: 794px;
+  margin-left: auto;
+  margin-right: auto;
+  border: 1px solid var(--fl-stroke);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-theme] body.wb-wide .wb-shell:not(.agent-collapsed) .paper {
+  border-right: 1px solid var(--fl-stroke);
+}
+
+/* ---- 底部状态栏（fluent.js 填内容）：Agent 胶囊和左栏让出它的高度 */
+.fl-status {
+  position: fixed;
+  z-index: 45;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 16px;
+  border-top: 1px solid var(--fl-stroke);
+  background: var(--fl-card);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.fl-status[hidden] {
+  display: none;
+}
+.fl-status .fl-sp {
+  flex: 1;
+}
+body.wb-wide.has-fl-status {
+  padding-bottom: 26px;
+}
+.fl-status button {
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fl-status button:hover {
+  background: var(--fl-subtle-2);
+  color: var(--ink);
+}
+.fl-status .fl-zoom {
+  display: inline-flex;
+  align-items: center;
+  margin-right: -6px;
+}
+.fl-status .fl-zoom button[data-zoom="0"] {
+  min-width: 46px;
+}
+@media print {
+  .fl-status {
+    display: none !important;
+  }
+}

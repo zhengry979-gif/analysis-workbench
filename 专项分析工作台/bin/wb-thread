@@ -1,0 +1,3 @@
+#!/bin/zsh
+# wb-thread：工作台「协调」对话开、管讨论串（new / send / list / read / close）。用法见 wb-thread --help。
+exec python3 -B -X utf8 "${0:A:h}/../app/wb_thread.py" "$@"

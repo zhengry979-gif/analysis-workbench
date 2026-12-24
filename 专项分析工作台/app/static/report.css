@@ -1,0 +1,83 @@
+/* 专项分析报告纸面版式
+   正文：中文宋体、英文 Times New Roman，五号（10.5pt），行高 1.75。
+   标题：报告标题 小二 18pt 居中；一级 ## 四号 14pt；二级 ### 小四 12pt；三级 #### / 四级 ##### 五号 10.5pt；均加粗。
+   序号写在 Markdown 正文里（## 一、 / ### （一） / #### 1. / ##### （1）），由「序号检查」负责规范。 */
+
+.paper {
+  --paper-font: "Times New Roman", "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  --paper-ink: #000000;
+  width: 210mm; max-width: 100%; margin: 0 auto; padding: 22mm clamp(16mm, 2.5vw, 24mm);
+  background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--paper-ink); font-family: var(--paper-font); font-size: 10.5pt; line-height: 1.75;
+  font-synthesis: weight; text-align: justify; overflow-wrap: anywhere;
+}
+.paper :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--paper-font); font-weight: 700; color: var(--paper-ink); letter-spacing: 0;
+  text-wrap: pretty; scroll-margin-top: 120px;
+}
+.paper h1 { font-size: 18pt; line-height: 1.45; text-align: center; margin: 0 0 18pt; }
+.paper h2 { font-size: 14pt; line-height: 1.5; margin: 18pt 0 9pt; }
+.paper h3 { font-size: 12pt; line-height: 1.55; margin: 14pt 0 7pt; }
+.paper h4, .paper h5, .paper h6 { font-size: 10.5pt; line-height: 1.75; margin: 10pt 0 5pt; }
+.paper p { margin: 0 0 7pt; }
+.paper p.md-note { color: #333; font-size: 9pt; }
+.paper strong { font-weight: 700; }
+.paper em { font-style: italic; }
+.paper a { color: #1b436e; text-decoration: underline; text-decoration-color: color-mix(in srgb, #1b436e 35%, transparent); text-underline-offset: 2px; }
+.paper ul, .paper ol { margin: 0 0 7pt; padding-left: 2em; }
+.paper li { margin: 2pt 0; }
+.paper li > ul, .paper li > ol { margin: 2pt 0 0; }
+.paper blockquote {
+  margin: 0 0 9pt; padding: 6pt 12pt; border-left: 3px solid #1b436e; background: #f5f7fa; color: var(--paper-ink);
+}
+.paper blockquote p:last-child { margin-bottom: 0; }
+.paper hr { border: 0; border-top: 1px solid #c9ccd3; margin: 14pt 0; }
+.paper code { font-family: var(--mono); font-size: 9pt; background: #f1f2f4; padding: 0 4px; border-radius: 3px; }
+.paper pre { font-size: 9pt; background: #f6f7f9; border: 1px solid var(--border); border-radius: 6px; padding: 8pt 10pt; overflow-x: auto; white-space: pre-wrap; margin: 0 0 9pt; }
+.paper pre code { background: none; padding: 0; }
+.paper img { max-width: 100%; height: auto; }
+.paper figure.md-fig { margin: 10pt 0 12pt; text-align: center; }
+.paper figure.md-fig img { display: block; margin: 0 auto; border-radius: 2px; }
+.paper figcaption { margin-top: 5pt; font-size: 9pt; line-height: 1.5; color: #222; text-align: center; }
+.paper .table-wrap { margin: 6pt 0 12pt; overflow-x: auto; }
+.paper table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.55; text-align: left; }
+.paper th, .paper td { border: 1px solid #b9bcc4; padding: 4pt 6pt; vertical-align: top; }
+.paper th { background: #eef0f4; font-weight: 700; }
+.paper td img { max-height: 180px; }
+.paper .md-html { margin: 0 0 9pt; }
+/* Obsidian 提示框（周报「期号信息」等）：> [!info] 标题 */
+.paper .md-callout { margin: 0 0 10pt; padding: 7pt 12pt 6pt; border: 1px solid #c9ccd3; border-radius: 4px; background: #f7f8fa; }
+.paper .md-callout-title { margin: 0 0 3pt; font-weight: 700; }
+.paper .md-callout ul { margin-bottom: 0; }
+.paper .md-callout > :last-child { margin-bottom: 0; }
+.paper a.md-wikilink { color: var(--paper-ink); text-decoration-color: #9aa0ab; }
+/* 「核心要点」背景块（keypoints.js 加类）：各正文块首尾相接拼成一整块，所以间距用内边距，不用外边距 */
+.paper > .kp {
+  margin-top: 0; margin-bottom: 0; padding: 0 14pt 7pt; border: 0 solid #b9cff0; border-width: 0 1px; border-radius: 0;
+  background-color: #eef4fd; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+.paper > :is(ul, ol, blockquote, div, aside).kp { display: flow-root; } /* 免得里面第一项的外边距漏出来，露出白缝 */
+.paper > :is(ul, ol).kp { padding-left: calc(2em + 14pt); }
+.paper > :is(h3, h4, h5, h6).kp { padding-top: 5pt; }
+.paper > .kp.kp-first { margin-top: 12pt; padding-top: 10pt; border-top-width: 1px; border-radius: 6px 6px 0 0; }
+.paper > .kp.kp-last { margin-bottom: 14pt; padding-bottom: 9pt; border-bottom-width: 1px; border-radius: 0 0 6px 6px; }
+.paper > .kp.kp-first.kp-last { border-radius: 6px; }
+/* 周报、月报、双周：星级与日期列不折行 */
+:is([data-kind="weekly"], [data-kind="monthly"], [data-kind="biweekly"]) .paper td[style*="center"] { white-space: nowrap; }
+
+/* 编辑态：可编辑块提示与最近写入高亮 */
+.paper.is-editing [data-src-start]:not(ul):not(ol):not(.table-wrap):not(blockquote):hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.paper [data-src-start].just-saved { animation: wb-flash 1.6s ease-out; }
+@keyframes wb-flash { from { background: #fff4b8; } to { background: transparent; } }
+.paper .num-issue { box-shadow: inset 3px 0 0 var(--warn); background: var(--warn-soft); }
+
+@media print {
+  @page { size: A4; margin: 25.4mm 31.7mm; }
+  .site-header, #subnav-mount, #footer-mount, .wb-toolbar, .wb-toc, .wb-agent, eval-dev-inspector { display: none !important; }
+  .page { padding: 0 !important; max-width: none !important; }
+  .wb-shell { display: block !important; }
+  .paper { width: auto; padding: 0; border: 0; }
+}
+@media (max-width: 900px) {
+  .paper { padding: 28px 22px; }
+}

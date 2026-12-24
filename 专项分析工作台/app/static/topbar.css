@@ -1,0 +1,389 @@
+/* 一站式分析工作台｜顶栏以图标为主（v1.46，2026-12-18）
+   分区导航收进一条浅底分段条：只有当前分区显示「图标 + 名称」，其余只留图标；
+   右侧找稿、Agent、重启只留图标，唯一保留文字的是主操作「新建」。
+   名称和快捷键在悬停 / 键盘聚焦时由 topbar.js 弹出提示。图标统一 1.75 线宽单色线性。
+   最后加载，覆盖 theme.css 里顶栏和稿件页标签栏的旧写法；不改 base.css / theme.css。 */
+
+.site-header .topbar {
+  gap: 12px;
+}
+
+/* ---- 分区导航：浅底分段条 */
+.topbar .tb-nav {
+  align-self: center;
+  flex: 0 1 auto;
+  gap: 2px;
+  height: 36px;
+  margin: 0 auto 0 0;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.topbar .tb-nav a {
+  position: relative;
+  justify-content: center;
+  gap: 7px;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  transition: none;
+}
+.topbar .tb-nav a svg,
+.tb-icon svg,
+.tb-new svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+.topbar .tb-nav a:hover:not(.active) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.topbar .tb-nav a.active,
+.topbar .tb-nav a.active:hover {
+  padding: 0 11px 0 9px;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+.topbar .tb-nav a.active::after {
+  display: none;
+}
+.tb-label {
+  display: none;
+}
+.topbar .tb-nav a.active .tb-label {
+  display: inline;
+}
+/* 「线索」未筛条数：叠在图标右上角 */
+.topbar .tb-nav a .nav-badge {
+  position: absolute;
+  z-index: 1;
+  top: -3px;
+  right: -7px;
+  min-width: 15px;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* 当前分区已显示名称：条数跟在名称后面，不再叠在图标上 */
+.topbar .tb-nav a.active .nav-badge {
+  position: static;
+  margin-left: -1px;
+}
+
+/* ---- 右侧图标按钮：无边框，悬停才出底色 */
+.top-actions {
+  gap: 2px;
+}
+.tb-icon,
+.top-actions .wb-agent-btn,
+.top-actions .wb-restart-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.tb-icon:hover,
+.top-actions .wb-agent-btn:hover,
+.top-actions .wb-restart-btn:hover {
+  border-color: transparent;
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.tb-icon:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 1px;
+}
+.top-actions .wb-agent-btn[aria-pressed="true"] {
+  border-color: var(--border-strong);
+  background: var(--pine-soft);
+  color: var(--pine-deep);
+}
+.top-actions .wb-agent-btn[aria-pressed="true"] svg path {
+  stroke-width: 1.75;
+}
+.top-actions .wb-restart-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+.top-actions .tb-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  margin-left: 8px;
+  padding: 0 13px 0 10px;
+}
+.top-actions .tb-new svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+@media (max-width: 860px) {
+  .top-actions .wb-agent-btn {
+    padding: 0;
+  }
+}
+
+/* ---- 稿件页标签栏：「总览」「跳转」也换成图标 */
+.wb-tabs .wb-tabs-home.tb-icon {
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  padding: 0;
+  border-radius: 7px;
+}
+.wb-tabs .wb-tabs-home.tb-icon::before {
+  display: none;
+}
+.wb-tabs .wb-tabs-home.tb-icon:hover {
+  background: var(--surface-3);
+}
+.wb-tabs .wb-tabs-find {
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 7px;
+}
+.wb-tabs .wb-restart-btn {
+  width: 28px;
+  height: 28px;
+  margin-left: 2px;
+  border-color: transparent;
+  border-radius: 7px;
+}
+.wb-tabs .wb-restart-btn:hover {
+  background: var(--surface-3);
+}
+.wb-tabs .wb-restart-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+
+/* ---- 悬停提示（topbar.js）：深底白字，贴在按钮正下方，不做动画 */
+.tb-tip {
+  position: fixed;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tb-tip[hidden] {
+  display: none;
+}
+.tb-tip kbd {
+  padding: 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 4px;
+  background: none;
+  color: rgba(255, 255, 255, 0.78);
+  font: inherit;
+  font-size: 11px;
+  line-height: 15px;
+}
+@media print {
+  .tb-tip {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- 稿件页 / 周报双周月报页工具条（v1.47）
+   和顶栏同一套写法：编辑模式、序号、送审、在线文档、过程资料、更多、Agent 面板只留图标，无边框，悬停出底色和名称；
+   只有「定稿 / 重新打开」这种收尾的主操作保留文字；版本号是内容不是标签，照旧显示。
+   序号待改处数、在线文档有改动，作为异常标在图标右上角。 */
+.wb-tools {
+  gap: 2px;
+}
+.wb-tools .divider {
+  margin: 0 6px;
+}
+.wb-tools .btn.tb-ic,
+.wb-tools .icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  width: auto;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  transition: none;
+}
+.wb-tools .btn.tb-ic:hover:not(:disabled),
+.wb-tools .icon-btn:hover {
+  border-color: transparent;
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.wb-tools .btn.tb-ic:disabled {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.45;
+}
+.wb-tools .btn.tb-ic svg,
+.wb-tools .icon-btn svg,
+.wb-tools .tb-labeled svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+.wb-tools .icon-btn[aria-pressed="true"] {
+  border-color: var(--border-strong);
+  background: var(--pine-soft);
+  color: var(--pine-deep);
+}
+/* 编辑模式开着：整块墨色实底，一眼能看出 */
+.wb-tools .btn.toggle.tb-ic[aria-pressed="true"],
+.wb-tools .btn.toggle.tb-ic[aria-pressed="true"]:hover {
+  border-color: var(--pine);
+  background: var(--pine);
+  color: #fff;
+}
+.wb-tools .btn.tb-ic.is-busy {
+  color: var(--muted);
+  font-size: 12px;
+}
+.wb-tools .tb-labeled {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px 0 9px;
+  border-radius: 8px;
+}
+/* 角标：序号待改处数 */
+.wb-tools .tb-badge {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  min-width: 15px;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--today);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+.wb-tools .tb-badge:empty,
+.wb-tools .tb-badge.ok {
+  display: none;
+}
+/* 小点：在线文档有改动还没写进去 */
+.wb-tools .tb-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--today);
+  box-sizing: content-box;
+}
+
+/* 悬停提示：工具条里的说明较长，超过宽度就换行 */
+.tb-tip {
+  white-space: normal;
+}
+/* 在线文档写入中：按钮禁用但进度字样要看得清 */
+.wb-tools .btn.tb-ic.is-busy:disabled {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- 稿件工具按钮并进标签栏（v1.48）
+   标题行去掉（标签上已有报告名），原工具条只剩进度细线；按钮挪到标签栏右侧，与找稿、重启同一排，统一 28px 高。 */
+.wb-toolbar.is-docked {
+  border-bottom: 0;
+}
+.wb-toolbar.is-docked .wb-toolbar-inner {
+  display: none;
+}
+.wb-tabs > .wb-tools {
+  align-self: center;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 12px;
+}
+.wb-tabs > .wb-tools::after {
+  content: "";
+  width: 1px;
+  height: 18px;
+  margin: 0 4px 0 8px;
+  background: var(--border-strong);
+}
+.wb-tabs > .wb-tools + .wb-tabs-find {
+  margin-left: 0;
+}
+.wb-tabs > .wb-tools .divider {
+  height: 16px;
+  margin: 0 5px;
+}
+.wb-tabs > .wb-tools .btn.tb-ic,
+.wb-tabs > .wb-tools .icon-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+}
+.wb-tabs > .wb-tools .tb-labeled,
+.wb-tabs > .wb-tools .ver-btn {
+  height: 28px;
+  font-size: 12.5px;
+}
+.wb-tabs > .wb-tools .review-status {
+  height: 24px;
+}
+.wb-tabs > .wb-tools .tb-badge {
+  top: -4px;
+  right: -6px;
+}
+
+/* 总览页不放 Agent 开关（agent-dock.js 在总览给按钮加 hidden；上面的 display 会盖过 hidden，这里补回） */
+.top-actions .wb-agent-btn[hidden] {
+  display: none;
+}
