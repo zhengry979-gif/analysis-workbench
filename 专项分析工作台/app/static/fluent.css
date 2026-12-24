@@ -366,7 +366,7 @@ body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette] {
   color: var(--muted);
 }
 body:not(.wb-wide) .site-header .top-actions .tb-icon[data-open-palette]::before {
-  content: "找稿、章节或操作（⌘K）";
+  content: "找稿、章节或操作（" attr(data-kbd) "）";
   order: 1;
   font-size: 13px;
   white-space: nowrap;

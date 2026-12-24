@@ -7,7 +7,7 @@
 //   右侧      Agent 窗格：不再是浮动胶囊，固定在右边，拖中间的缝改宽度。胶囊仍用在过程资料子页面里
 //   底部      状态栏在 fluent.js
 // app.js 画完页面后调用 mountDocShell(hooks)，离开时 unmountDocShell()。样式在 doc-shell.css，只在 body.dsh 下生效。
-import { api, send, esc, toast } from "./util.js";
+import { api, send, esc, toast, FIND_KEY, isFindKey } from "./util.js";
 import { runFormat, colorMenuHtml } from "./format.js";
 
 const LS_TAB = "wb.ribbon.tab";
@@ -123,7 +123,7 @@ function buildTitle() {
   const box = document.createElement("div");
   box.className = "dsh-find";
   box.setAttribute("role", "search");
-  box.innerHTML = `<input type="text" placeholder="在稿件中搜索（⌘F）" aria-label="在稿件中搜索" autocomplete="off" spellcheck="false">
+  box.innerHTML = `<input type="text" placeholder="在稿件中搜索（${FIND_KEY}），再按一次找稿" aria-label="在稿件中搜索" autocomplete="off" spellcheck="false">
     <span class="dsh-find-n" aria-live="polite" hidden></span>
     <button type="button" data-find="-1" aria-label="上一处" title="上一处（Shift+Enter）" hidden>${IC.up}</button>
     <button type="button" data-find="1" aria-label="下一处" title="下一处（Enter）" hidden>${IC.chev}</button>
@@ -703,9 +703,9 @@ function watchPaper() {
   paintChanges();
 }
 
-// ---------------------------------------------------------------- 快捷键：⌘F 进稿内搜索，已经在搜索框里再按一次用浏览器自己的
+// ---------------------------------------------------------------- 快捷键：⌘F 进稿内搜索，已经在搜索框里再按一次打开找稿面板（app.js 接）
 function onKeydown(e) {
-  if (!cur?.find || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "f") return;
+  if (!cur?.find || !isFindKey(e)) return;
   if (document.querySelector("dialog[open]") || document.activeElement === cur.find.input) return;
   e.preventDefault();
   const s = String(getSelection() || "").trim();

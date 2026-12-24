@@ -631,7 +631,7 @@ html[data-theme="dark"] .paper.sb-paper .sb-noted {
   background: rgba(255, 212, 0, 0.14);
 }
 
-/* ---- ⌘K 当前项：Antigravity 式的浅灰底，不用主色实底 */
+/* ---- ⌘F 找稿面板的当前项：Antigravity 式的浅灰底，不用主色实底 */
 html[data-theme] .cmdk-item.is-on {
   background: var(--surface-3);
   color: var(--text);

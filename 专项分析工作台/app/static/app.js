@@ -1,5 +1,5 @@
 // 专项分析工作台｜路由与页面
-import { api, send, esc, markdown, toast, relTime, debounce, ICONS } from "./util.js";
+import { api, send, esc, markdown, toast, relTime, debounce, ICONS, FIND_KEY, isFindKey } from "./util.js";
 import { AgentPanel } from "./agent-panel.js";
 import { initAgentDock, openAgentDock } from "./agent-dock.js";
 import { mountAgentCapsule, unmountAgentCapsule, setAgentCapsuleHidden } from "./agent-capsule.js";
@@ -181,7 +181,7 @@ function renderFooter() {
     </footer>`;
 }
 
-// 从总览、顶栏或 ⌘K 直接新建一期：先取建议期号和已有期次，再开同一个对话框
+// 从总览、顶栏或 ⌘F 直接新建一期：先取建议期号和已有期次，再开同一个对话框
 async function newPeriodic(kind) {
   try {
     const data = await api(`periodic/${kind}`);
@@ -466,7 +466,7 @@ function tabsInner() {
     </div>
     <button type="button" class="wb-tab-add" popovertarget="wb-tab-picker" aria-label="打开另一份报告" title="打开另一份报告">+</button>
     <div id="wb-tab-picker" class="wb-menu tab-picker" popover="auto" role="menu" aria-label="打开另一份报告"><p class="small muted" style="padding:6px 10px">加载中…</p></div>
-    <button type="button" class="tb-icon wb-tabs-find" data-open-palette aria-label="找稿、章节或操作" data-tip="找稿、章节或操作" data-kbd="⌘K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button type="button" class="tb-icon wb-tabs-find" data-open-palette aria-label="找稿、章节或操作" data-tip="找稿、章节或操作" data-kbd="${FIND_KEY}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     ${RESTART_BTN}`;
 }
 
@@ -2067,9 +2067,9 @@ window.addEventListener("keydown", (e) => {
   }
   const tag = document.activeElement?.tagName;
   const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable;
-  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
-    e.preventDefault();
-    openPalette();
+  // ⌘F / Ctrl+F：打开找稿面板。稿件页的稿内搜索先接到时已经 preventDefault，这里不再管；子页面里留给浏览器
+  if (isFindKey(e)) {
+    if (!e.defaultPrevented && !EMBED && openPalette()) e.preventDefault();
     return;
   }
   // ⌘B / ⌘I / ⌘U：正文里选中文字时加粗、斜体、下划线（阅读和编辑模式都管，写回 md 原文）

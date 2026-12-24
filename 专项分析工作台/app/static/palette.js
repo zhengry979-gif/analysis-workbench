@@ -1,6 +1,7 @@
-// 专项分析工作台｜⌘K 快速跳转
+// 专项分析工作台｜⌘F 快速跳转（Windows 为 Ctrl+F）
 // 一个输入框找到任何一份稿、本文任何一节、常用操作。↑↓ 选择，Enter 打开，Esc 关闭。
-import { api, esc } from "./util.js";
+// 稿件页第一次按 ⌘F 是稿内搜索（doc-shell.js），在搜索框里再按一次才到这里；面板开着时再按一次，关掉面板并交给浏览器自带的查找。
+import { api, esc, FIND_KEY } from "./util.js";
 
 let dlg = null;
 let ctx = null; // { getState, actions }
@@ -182,16 +183,19 @@ function ensure() {
 
 export function initPalette(context) {
   ctx = context;
+  document.querySelectorAll("[data-open-palette]").forEach((b) => { b.dataset.kbd = FIND_KEY; }); // index.html 里写的是 Mac 的键
 }
 
+// 返回是否打开了面板；没打开时按键不拦，浏览器自带的查找照常出来
 export function openPalette() {
-  if (!ctx) return;
+  if (!ctx) return false;
   ensure();
-  if (dlg.open) { dlg.close(); return; }
-  if (document.querySelector("dialog[open]")) return; // 别的弹窗开着时不抢
+  if (dlg.open) { dlg.close(); return false; }
+  if (document.querySelector("dialog[open]")) return false; // 别的弹窗开着时不抢
   dlg.showModal();
   dlg._open();
   dlg.querySelector("input").focus();
+  return true;
 }
 
 export function invalidatePalette() {

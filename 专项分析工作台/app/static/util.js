@@ -22,6 +22,11 @@ export function send(path, body = {}, method = "POST") {
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// 搜索键：Mac 是 ⌘F，Windows / Linux 是 Ctrl+F。Mac 上不认 Ctrl+F，那是输入框里光标右移一格的系统键
+const IS_MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || "");
+export const FIND_KEY = IS_MAC ? "⌘F" : "Ctrl+F";
+export const isFindKey = (e) => (IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f";
+
 export function debounce(fn, ms = 200) {
   let t;
   return (...a) => {

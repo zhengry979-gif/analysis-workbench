@@ -1079,7 +1079,7 @@ a.cr-dbar:not(.is-in):hover span {
   box-shadow: 0 0 0 3px var(--pine-soft);
 }
 
-/* ---------------------------------------------------------------- ⌘K 快速跳转 */
+/* ---------------------------------------------------------------- ⌘F 快速跳转 */
 .cmdk {
   width: min(620px, calc(100vw - 32px));
   max-height: none;
@@ -3310,7 +3310,7 @@ body.ag-dock-resizing {
   body.ag-dock-open:not(.wb-wide) {
     padding-right: var(--dock-w, 420px);
   }
-  /* 顶栏跟着让开，和下面的内容对齐；搜索框只留 ⌘K 省地方 */
+  /* 顶栏跟着让开，和下面的内容对齐；搜索框只留 ⌘F 省地方 */
   body.ag-dock-open:not(.wb-wide) .top-actions .wb-jump span {
     display: none;
   }
