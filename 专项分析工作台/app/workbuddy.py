@@ -4,8 +4,8 @@
   用桌面版自己的程序当运行环境，所以同事只要装了 WorkBuddy 就能连，不用另装 Node 或命令行。
   桌面版不需要开着。没装桌面版、但装了官方命令行 codebuddy 的，用命令行自己的登录。
 - 登录信息由 WorkBuddy 自己管，和桌面版共用一份（在它自己的系统数据目录里），桌面版登录过就不用再登录；工作台不读取、不保存登录信息。
-  **它的 authenticate 会先把已有登录注销（服务器端也注销），桌面版跟着掉线**，所以 start_login 一定先试 session/new，
-  确认真的没登录才调 authenticate，别处也不要直接调。工作台放的只是运行数据（HOME_DIR，在项目外，权限 700）。
+  **它的 authenticate 会先把已有登录注销（服务器端也注销），桌面版跟着掉线**，所以 start_login 先用 getUserInfo 问它有没有登录，
+  明确没登录才调 authenticate；不要按报错内容判断，别处也不要直接调。工作台放的只是运行数据（HOME_DIR，在项目外，权限 700）。
 - 测试时设 WORKBENCH_WORKBUDDY_HOME，登录文件会一起换到那个目录；不设就是真实登录，不要拿来试登录流程。
 - 新版桌面版只带精简命令行，它的 ACP 要和本机服务一起启动（--serve，只监听 127.0.0.1，随机端口和随机口令）。
   启动时它会把口令打印在标准输出里，acp.py 对这个代理丢弃所有不是协议消息的输出，不记录、不显示。
@@ -195,23 +195,30 @@ def start_login(agent: dict) -> dict:
                 note_models(acp._flat_options(o))
 
     def run():
+        stage = "login"
         try:
             s.spawn()
-            try:
-                read_models()
-            except acp.RpcError as e:
-                if not s._is_auth_error(e):
-                    raise
+            # 只看它自己说有没有登录，不按报错猜：断网、权限、登录过期也会报「未登录」类错误，那时调 authenticate 会把原登录注销
+            info = s.request("_codebuddy.ai/getUserInfo", {}, timeout=60)
+            if not isinstance(info, dict):
+                raise RuntimeError("没有读到登录状态")
+            if not info.get("userInfo"):
                 s.request("authenticate", {"methodId": agent["browser_login"]}, timeout=LOGIN_TIMEOUT)
                 job["url"] = ""
-                read_models()
+            stage = "read"
+            read_models()
             if not _read_models():
                 job.update(state="error", url="", error="已登录，但没有读到可用的模型，请再试一次")
                 return
             job.update(state="ok", url="")
         except Exception as e:  # noqa: BLE001
-            msg = "等了 5 分钟没有完成授权" if "超时" in str(e) else "没有登录成功"
-            job.update(state="error", url="", error=msg + "，请再试一次")
+            if stage == "read":
+                msg = "WorkBuddy 已登录，但没有连上。请检查网络后再试；还不行就在 WorkBuddy 桌面版里重新登录一次"
+            elif job["url"]:
+                msg = "等了 5 分钟没有完成授权，请再试一次" if "超时" in str(e) else "没有登录成功，请再试一次"
+            else:
+                msg = "没有连上 WorkBuddy，原来的登录没有改动。请再试一次；还不行就把 WorkBuddy 更新到最新版"
+            job.update(state="error", url="", error=msg)
         finally:
             s.close()
 
