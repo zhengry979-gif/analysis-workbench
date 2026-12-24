@@ -43,7 +43,20 @@
 
 Mac 提示无法验证开发者时，到「系统设置 → 隐私与安全性」点「仍要打开」。Windows 版还没有在真实 Windows 电脑上测过，遇到问题请告诉我。
 
-想用右侧的 Agent，需要 Node.js 和你自己的 Claude、Codex 或 Antigravity 订阅。没装时面板会给出安装和登录步骤，不装也不影响改稿。
+## 连上 Agent
+
+右侧的 Agent 支持下面四种，装了哪个就用哪个，用的是你自己的账号。没装时面板会给出安装和登录步骤，不装也不影响改稿。
+
+| Agent | 需要什么 |
+| --- | --- |
+| WorkBuddy | 装好 [WorkBuddy 桌面版](https://www.workbuddy.cn/)就能连，用的是账号积分 |
+| Claude | Node.js 和 Claude 订阅 |
+| Codex | Node.js 和 ChatGPT 订阅 |
+| Antigravity | Antigravity 命令行和 Google 账号 |
+
+用 WorkBuddy 时，在 Agent 面板的模型菜单里选「WorkBuddy 默认」，发一条消息，再按提示点「登录」。桌面版已经登录的，这里也要单独登录一次。连上之后，点模型菜单里的「全部 WorkBuddy 模型」可以换成账号里的其他模型。
+
+WorkBuddy 连接目前只在 Mac 上测通过，Windows 还没有在真机上试过。
 
 ## 哪些要自己接
 

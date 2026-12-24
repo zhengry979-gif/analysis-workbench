@@ -30,6 +30,7 @@ import hotask
 import mdpatch
 import reports
 import uploads
+import workbuddy
 
 APP_DIR = Path(__file__).resolve().parent
 PROTOCOL_VERSION = 1
@@ -222,10 +223,10 @@ def preset_for(kind: str) -> tuple[str, dict]:
 
 
 def load_models() -> list[dict]:
-    """对话框可选模型白名单（agents.json 的 models）。GPT / Gemini 按系列自动换成代理报出的最新版，见 model_follow.py。"""
+    """对话框可选模型白名单（agents.json 的 models）。GPT / Gemini 按系列自动换成代理报出的最新版，见 model_follow.py；WorkBuddy 的按账号实际能用的列，见 workbuddy.with_models。"""
     data = json.loads((APP_DIR / "agents.json").read_text(encoding="utf-8"))
     import model_follow
-    return model_follow.apply(data.get("models", []))
+    return workbuddy.with_models(model_follow.apply(data.get("models", [])))
 
 
 HANDOFF_CHARS = 60000      # 交接给新模型的前文上限（字符），超出时从最早的轮次开始舍弃
@@ -302,6 +303,8 @@ def _search_path() -> str:
 
 
 def resolve_command(agent: dict) -> str | None:
+    if agent["id"] == "workbuddy":  # 用桌面版自带的命令行，不在 PATH 里
+        return workbuddy.resolve(_search_path())
     return shutil.which(agent["command"], path=_search_path())
 
 
@@ -337,7 +340,7 @@ def agent_status() -> list[dict]:
             last = quota_from_codex(None) or last
         if last:
             last = {**last, "stale": True}
-        out.append({k: a.get(k) for k in ("id", "name", "vendor", "color", "quota", "login_hint", "package")} | {
+        out.append({k: a.get(k) for k in ("id", "name", "vendor", "color", "quota", "login_hint", "package", "browser_login", "no_quota")} | {
             "installed": bool(path), "last_quota": last,
         })
     return out
@@ -457,38 +460,47 @@ class ChatSession:
     def start(self) -> None:
         threading.Thread(target=self._boot, name=f"acp-boot-{self.id}", daemon=True).start()
 
+    def spawn(self) -> None:
+        """启动代理进程并完成 initialize 握手，还不建会话（WorkBuddy 登录也用它）。"""
+        cmd = resolve_command(self.agent)
+        if not cmd:
+            raise RuntimeError(f"未找到命令 {self.agent['command']}，请先安装 {self.agent.get('package', '')}")
+        argv = [cmd, *self.agent.get("args", [])]
+        env = dict(os.environ)
+        env["PATH"] = _search_path()
+        for k in self.agent.get("strip_env", []):
+            env.pop(k, None)
+        env.update({k: str(v) for k, v in (self.agent.get("env") or {}).items()})
+        if self.agent["id"] == "workbuddy":
+            argv = workbuddy.launch(_search_path(), env)
+        env.pop("WORKBENCH_CHAT_ID", None)
+        if self.expose_chat_id:
+            env["WORKBENCH_CHAT_ID"] = self.id
+            if SERVER_URL:
+                env["WORKBENCH_URL"] = SERVER_URL
+        self.proc = subprocess.Popen(
+            argv,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            cwd=str(self.cwd), env=env, bufsize=0,
+        )
+        threading.Thread(target=self._read_stdout, daemon=True).start()
+        threading.Thread(target=self._read_stderr, daemon=True).start()
+        init = self.request("initialize", {
+            "protocolVersion": PROTOCOL_VERSION,
+            "clientCapabilities": {"fs": {"readTextFile": True, "writeTextFile": True}, "terminal": False},
+            "clientInfo": CLIENT_INFO,
+        }, timeout=90)
+        self.agent_caps = init.get("agentCapabilities") or {}
+        self.agent_info = init.get("agentInfo") or {}
+        self.auth_methods = init.get("authMethods") or []
+        # v1.43.7 代理是否支持往正在进行的一轮里插话（claude-agent-acp 的 _session/steering）
+        self.steer_ok = bool(((init.get("_meta") or {}).get("steering") or {}).get("supported"))
+
     def _boot(self) -> None:
         try:
-            cmd = resolve_command(self.agent)
-            if not cmd:
-                raise RuntimeError(f"未找到命令 {self.agent['command']}，请先安装 {self.agent.get('package', '')}")
-            env = dict(os.environ)
-            env["PATH"] = _search_path()
-            for k in self.agent.get("strip_env", []):
-                env.pop(k, None)
-            env.update({k: str(v) for k, v in (self.agent.get("env") or {}).items()})
-            env.pop("WORKBENCH_CHAT_ID", None)
-            if self.expose_chat_id:
-                env["WORKBENCH_CHAT_ID"] = self.id
-                if SERVER_URL:
-                    env["WORKBENCH_URL"] = SERVER_URL
-            self.proc = subprocess.Popen(
-                [cmd, *self.agent.get("args", [])],
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                cwd=str(self.cwd), env=env, bufsize=0,
-            )
-            threading.Thread(target=self._read_stdout, daemon=True).start()
-            threading.Thread(target=self._read_stderr, daemon=True).start()
-            init = self.request("initialize", {
-                "protocolVersion": PROTOCOL_VERSION,
-                "clientCapabilities": {"fs": {"readTextFile": True, "writeTextFile": True}, "terminal": False},
-                "clientInfo": CLIENT_INFO,
-            }, timeout=90)
-            self.agent_caps = init.get("agentCapabilities") or {}
-            self.agent_info = init.get("agentInfo") or {}
-            self.auth_methods = init.get("authMethods") or []
-            # v1.43.7 代理是否支持往正在进行的一轮里插话（claude-agent-acp 的 _session/steering）
-            self.steer_ok = bool(((init.get("_meta") or {}).get("steering") or {}).get("supported"))
+            if self.agent["id"] == "workbuddy" and resolve_command(self.agent) and not workbuddy.signed_in():
+                raise RpcError(-32000, "这台电脑上还没有登录过")
+            self.spawn()
             self._new_session()
         except RpcError as e:
             self._fail(self._auth_message(e) if self._is_auth_error(e) else f"代理返回错误：{e.message}")
@@ -517,7 +529,10 @@ class ChatSession:
         import model_follow
         for _o in self.config_options or []:
             if isinstance(_o, dict) and _o.get("category") == "model":
-                model_follow.note(self.agent["id"], _flat_options(_o))
+                if self.agent["id"] == "workbuddy":
+                    workbuddy.note_models(_flat_options(_o), str(_o.get("currentValue") or ""))
+                else:
+                    model_follow.note(self.agent["id"], _flat_options(_o))
         tier = ((res.get("_meta") or {}).get("antigravity") or {}).get("tier") or {}
         if tier.get("name"):
             self.plan_label = str(tier["name"])
@@ -576,9 +591,14 @@ class ChatSession:
 
     @staticmethod
     def _is_auth_error(e: RpcError) -> bool:
+        if isinstance(e.data, dict) and e.data.get("category"):  # WorkBuddy 会写明错误类别，不是登录问题的别提示登录
+            return e.data["category"] == "auth"
         return e.code == -32000 or "auth" in (e.message or "").lower() or "login" in (e.message or "").lower()
 
     def _auth_message(self, e: RpcError) -> str:
+        if self.agent["id"] == "workbuddy":
+            workbuddy.forget()
+            return f"需要登录 WorkBuddy：{self.agent.get('login_hint', '')}。"
         return f"需要登录 {self.agent['name']}：{self.agent.get('login_hint', '')}。登录后点「重新连接」。（代理信息：{e.message}）"
 
     def _fail(self, msg: str) -> None:
@@ -640,7 +660,8 @@ class ChatSession:
             try:
                 msg = json.loads(line)
             except json.JSONDecodeError:
-                self.stderr_tail.append("[stdout] " + line[:300])
+                if self.agent["id"] != "workbuddy":  # 它的启动信息里有本机服务的口令，不留
+                    self.stderr_tail.append("[stdout] " + line[:300])
                 continue
             try:
                 self._dispatch(msg)
@@ -700,9 +721,18 @@ class ChatSession:
             if allow and allow.get("optionId"):
                 self._respond(rid, {"outcome": {"outcome": "selected", "optionId": allow["optionId"]}})
                 return
+        call = dict(params.get("toolCall") or {})
+        if not call.get("title"):  # WorkBuddy 只给工具名和参数：补成看得懂的一句，不能让本人对着「执行操作」点允许
+            raw = call.get("rawInput") if isinstance(call.get("rawInput"), dict) else {}
+            meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
+            tool = str(meta.get("codebuddy.ai/toolName") or "").strip()
+            what = next((str(raw[k]) for k in ("command", "file_path", "path", "url", "query", "pattern", "description") if raw.get(k)), "")
+            if not what and raw:
+                what = json.dumps(raw, ensure_ascii=False)
+            call["title"] = (f"{tool}：{what[:1500]}" if tool and what else tool or what[:1500]) or "执行操作"
         pid = uuid.uuid4().hex[:10]
         self.permissions[pid] = {"rid": rid, "options": options}
-        self.emit("permission", id=pid, toolCall=params.get("toolCall") or {}, options=options)
+        self.emit("permission", id=pid, toolCall=call, options=options)
 
     def answer_permission(self, pid: str, option_id: str | None) -> None:
         p = self.permissions.pop(pid, None)
@@ -867,7 +897,8 @@ class ChatSession:
                 if self._is_auth_error(e):
                     self.emit("error", message=self._auth_message(e))
                 else:
-                    self.emit("error", message=f"代理返回错误：{e.message}")
+                    detail = e.data.get("details") if isinstance(e.data, dict) else None  # 如 WorkBuddy 积分不足
+                    self.emit("error", message=f"代理返回错误：{detail if isinstance(detail, str) and detail else e.message}")
                 self.emit("turn_end", stopReason="error")
             except Exception as e:  # noqa: BLE001
                 self.emit("error", message=str(e))

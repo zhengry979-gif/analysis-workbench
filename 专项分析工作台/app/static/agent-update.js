@@ -3,6 +3,7 @@
 //   登录按钮带 data-act="login"，点击由 agent-panel.js 现有的登录逻辑处理。
 // - openAgentUpdate：模型菜单底部「更新模型」打开的弹窗。逐个代理显示已装版本和最新版本，
 //   点「更新」= 升级代理 + 重新读一次它的模型列表；代理报了列表里没有的新模型时，点「加入列表」才写进 agents.json。
+// - openAgentLogin：WorkBuddy 这类在浏览器里登录的代理，打开登录页并等结果（后端见 app/workbuddy.py）。
 // 后端见 app/agent_update.py。
 import { api, send, esc, toast } from "./util.js";
 
@@ -48,6 +49,12 @@ export async function mountSetupGuide(el, agentId, onReady) {
       title: `安装 ${a.name} 的连接程序`,
       body: `<p>打开终端（Windows 是命令提示符），运行：</p>${cmdRow(a.install_cmd)}`,
     });
+  } else if (a.kind === "app") {
+    steps.push({
+      done: false,
+      title: `安装 ${a.name} 桌面版`,
+      body: `<p>到 <a href="${esc(a.install_url)}" target="_blank" rel="noopener">${esc(a.install_url.replace(/^https?:\/\/|\/$/g, ""))}</a> 下载安装。电脑上已经有 ${esc(a.name)} 的，更新到最新版即可。</p>`,
+    });
   } else {
     steps.push({
       done: false,
@@ -57,8 +64,10 @@ export async function mountSetupGuide(el, agentId, onReady) {
   }
   steps.push({
     done: false,
-    title: "用自己的订阅账号登录",
-    body: `<p>装好并重新检测后，点「登录」，在弹出的窗口里授权。用的是你自己的${esc(a.quota || "订阅额度")}，以前在这台电脑上登录过就不用再登。</p>`,
+    title: a.kind === "app" ? "登录一次" : "用自己的订阅账号登录",
+    body: a.kind === "app"
+      ? `<p>装好并重新检测后，发一条消息，按提示点「登录」，在浏览器里登录。即使桌面版已经登录，这里也要单独登录一次，用的是同一个账号的积分。</p>`
+      : `<p>装好并重新检测后，点「登录」，在弹出的窗口里授权。用的是你自己的${esc(a.quota || "订阅额度")}，以前在这台电脑上登录过就不用再登。</p>`,
   });
   el.innerHTML = `
     <p>这台电脑还没有连上 ${esc(a.name)}。按下面几步做一次，之后不用再配：</p>
@@ -82,7 +91,7 @@ export async function mountSetupGuide(el, agentId, onReady) {
         toast(`已找到 ${a.name}，发一条消息就会连接；提示未登录时点「登录」`, "ok");
         return onReady?.();
       }
-      toast(now.npm || a.kind !== "npm" ? `还没找到 ${a.command}，确认上面的命令已经运行完` : "还没找到 Node.js", "error");
+      toast(a.kind === "app" ? `还没找到 ${a.name} 桌面版，确认已经装好` : now.npm || a.kind !== "npm" ? `还没找到 ${a.command}，确认上面的命令已经运行完` : "还没找到 Node.js", "error");
       mountSetupGuide(el, agentId, onReady);
     } catch (err) {
       toast(err.message, "error");
@@ -184,4 +193,42 @@ export async function openAgentUpdate(onChanged) {
       body.querySelectorAll("[data-au-update]").forEach((b) => { b.disabled = false; });
     }
   };
+}
+
+// agent：/api/agents 里的一项（browser_login 有值的才用这个）；onDone：登录成功后调用
+export function openAgentLogin(agent, onDone) {
+  const dlg = document.getElementById("dlg-panel");
+  const body = document.getElementById("dlg-panel-body");
+  if (!dlg || !body) return;
+  document.getElementById("dlg-panel-title").textContent = `登录 ${agent.name}`;
+  body.dataset.view = "agent-login";
+  let open = true; // 关掉弹窗就不再等
+  dlg.addEventListener("close", () => { open = false; delete body.dataset.view; body.onclick = null; }, { once: true });
+  if (!dlg.open) dlg.showModal();
+  const start = async () => {
+    body.innerHTML = '<p class="muted" role="status">正在打开浏览器…</p>';
+    try {
+      let st = await send(`agents/${agent.id}/login`);
+      let shown = "";
+      while (st.state === "waiting") {
+        await new Promise((r) => setTimeout(r, 1500));
+        if (!open) return;
+        st = await api(`agents/${agent.id}/login`);
+        if (!open) return;
+        if (st.url && st.url !== shown) {
+          shown = st.url;
+          body.innerHTML = `<p class="au-lead" role="status">已在浏览器里打开 ${esc(agent.name)} 的登录页，用你平时的方式登录，完成后这里会自动继续。没有打开的话，<a href="${esc(st.url)}" target="_blank" rel="noopener">点这里打开</a>。</p>
+            <p class="muted small">桌面版已经登录的，这里也要单独登录一次，用的是同一个账号的积分。</p>`;
+        }
+      }
+      if (st.state !== "ok") throw new Error(st.error || "没有登录成功，请再试一次");
+      dlg.close();
+      toast(`${agent.name} 已登录`, "ok");
+      onDone?.();
+    } catch (err) {
+      if (open) body.innerHTML = `<p class="au-err">${esc(err.message)}</p><div class="ag-setup-acts"><button type="button" class="btn" data-login-again>重新登录</button></div>`;
+    }
+  };
+  body.onclick = (e) => { if (e.target.closest("[data-login-again]")) start(); };
+  start();
 }

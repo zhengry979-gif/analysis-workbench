@@ -73,6 +73,24 @@
         "--login"
       ],
       "readonly_mode": "plan"
+    },
+    {
+      "id": "workbuddy",
+      "name": "WorkBuddy",
+      "vendor": "腾讯",
+      "command": "WorkBuddy",
+      "args": [],
+      "package": "https://www.workbuddy.cn/",
+      "color": "#1F9D6B",
+      "quota": "WorkBuddy 账号积分",
+      "login_hint": "点「登录」，在浏览器里用平时的方式登录，完成后会自动重新连接",
+      "no_quota": true,
+      "strip_env": [
+        "CODEBUDDY_API_KEY",
+        "CODEBUDDY_AUTH_TOKEN"
+      ],
+      "readonly_mode": "plan",
+      "browser_login": "internal"
     }
   ],
   "_models说明": "GPT / Gemini 的版本号会自动跟随：value 形如「前缀-版本号-系列名」的条目，工作台会换成代理报出的该系列最新版（model_follow.py），这里写的版本只是查不到时的兜底，id 只是稳定的键，出新版本不用改这里。对话框里可选的模型白名单。agent 指由哪个 ACP 代理运行，value 是该代理 configOptions 里 model 的取值；efforts 只作未连接时的展示兜底，连接后以代理实时给出的思考强度列表为准。",
@@ -228,6 +246,32 @@
         {
           "value": "xhigh",
           "name": "Extra"
+        }
+      ]
+    },
+    {
+      "id": "workbuddy-default",
+      "name": "WorkBuddy 默认",
+      "vendor": "腾讯 WorkBuddy",
+      "agent": "workbuddy",
+      "value": "",
+      "default_effort": "high",
+      "efforts": [
+        {
+          "value": "low",
+          "name": "Low"
+        },
+        {
+          "value": "medium",
+          "name": "Medium"
+        },
+        {
+          "value": "high",
+          "name": "High"
+        },
+        {
+          "value": "xhigh",
+          "name": "Xhigh"
         }
       ]
     }

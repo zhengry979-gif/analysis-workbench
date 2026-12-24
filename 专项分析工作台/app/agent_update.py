@@ -5,8 +5,8 @@
 2. 临时连一次代理，读它报出的模型列表（不发消息、不占额度），交给 model_follow 记下各系列的最新版。
 3. 返回哪些模型换了版本、代理还报了哪些白名单里没有的模型；后者由本人在页面上点「加入列表」才写进 agents.json。
 
-只处理 agents.json 里 package 写成「npm 包名@版本」的代理（Claude、Codex）。Antigravity 的命令行不是 npm 包，
-只做第 2、3 步，升级由它自己的安装程序完成。
+只处理 agents.json 里 package 写成「npm 包名@版本」的代理（Claude、Codex）。Antigravity 和 WorkBuddy 不是 npm 包，
+只做第 2、3 步，升级由它们自己的安装程序完成。
 写 agents.json 前先把旧文件另存到 .state/agents.json.bak-时间。不接触任何登录凭据。
 """
 from __future__ import annotations
@@ -90,7 +90,7 @@ def status(versions: bool = False) -> dict:
         row = {
             "id": a["id"], "name": a["name"], "vendor": a.get("vendor"), "quota": a.get("quota"),
             "installed": bool(acp.resolve_command(a)), "command": a["command"],
-            "kind": "npm" if pkg else "manual",
+            "kind": "npm" if pkg else "app" if a["id"] == "workbuddy" else "manual",
             "install_cmd": f"npm i -g {a['package']}" if pkg else "",
             "install_url": "" if pkg else str(a.get("package") or ""),
             "login_cmd": _login_line(a), "pinned": pkg[1] if pkg else "",
@@ -209,7 +209,8 @@ def update(agent_id: str, manager: "acp.Manager") -> dict:
                     _write_agents(pin)
                     agent = _agent(agent_id)
         else:
-            res["note"] = f"{agent['name']} 的命令行由它自己的安装程序升级，这里只刷新模型列表"
+            res["note"] = (f"{agent['name']} 由它的桌面版自己更新；模型列表每次连接都会刷新，在模型菜单的「全部 WorkBuddy 模型」里选" if agent_id == "workbuddy"
+                           else f"{agent['name']} 的命令行由它自己的安装程序升级，这里只刷新模型列表")
         if not acp.resolve_command(agent):
             raise UpdateError(f"本机没有找到 {agent['command']}，先按引导安装")
         res["note"] = _update_cli(agent) or res["note"]

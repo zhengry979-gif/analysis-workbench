@@ -46,6 +46,7 @@ import mdpatch  # noqa: E402
 import mdrender  # noqa: E402
 import svgedit  # noqa: E402
 import wecom_doc  # noqa: E402
+import workbuddy  # noqa: E402
 import numbering  # noqa: E402
 import periodic  # noqa: E402
 import polish  # noqa: E402
@@ -455,6 +456,8 @@ class Handler(BaseHTTPRequestHandler):
         if head == "coord":  # 协调与讨论串（wb-thread 调用）、左栏模型设置
             return self._json(coord.get_api(MANAGER, parts, q))
         if head == "agents":
+            if parts[1:] == ["workbuddy", "login"]:
+                return self._json(workbuddy.login_status())
             if len(parts) == 2 and parts[1] == "setup":  # 连接引导与「更新模型」弹窗：versions=1 时才联网查版本
                 return self._json(agent_update.status(versions=q.get("versions") == "1"))
             return self._json({"agents": acp.agent_status(), "models": acp.load_models()})
@@ -737,6 +740,11 @@ class Handler(BaseHTTPRequestHandler):
             except agent_update.UpdateError as e:
                 raise HttpError(409, str(e)) from e
         if head == "agents" and len(parts) == 3 and parts[2] == "login" and method == "POST":
+            if parts[1] == "workbuddy":  # 在浏览器里登录，页面轮询 GET agents/workbuddy/login 看结果
+                a = next((x for x in acp.load_agents() if x["id"] == "workbuddy"), None)
+                if not a:
+                    raise HttpError(404, "agents.json 里没有 WorkBuddy")
+                return self._json(workbuddy.start_login(a))
             return self._json({"ok": True, "command": acp.open_login_terminal(parts[1])})
         if head == "extensions" and len(parts) == 2 and method == "POST":
             b = self._body()
