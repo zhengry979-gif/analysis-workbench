@@ -155,6 +155,8 @@ def _whitelist(agent_id: str) -> list[dict]:
 
 def _unlisted(agent_id: str, opts: list[dict]) -> list[dict]:
     """代理报了、白名单里没有的模型。同系列的旧版本（已被自动跟随盖掉）不算。"""
+    if agent_id == "workbuddy":  # 账号里有哪些就列哪些，不走白名单
+        return []
     wl = _whitelist(agent_id)
     values = {m["value"] for m in wl} | {m.get("listed_value") for m in wl}
     fams = {p[0] for p in (model_follow.parse(m["value"]) for m in wl) if p}
@@ -209,7 +211,7 @@ def update(agent_id: str, manager: "acp.Manager") -> dict:
                     _write_agents(pin)
                     agent = _agent(agent_id)
         else:
-            res["note"] = (f"{agent['name']} 由它的桌面版自己更新；模型列表每次连接都会刷新，在模型菜单的「全部 WorkBuddy 模型」里选" if agent_id == "workbuddy"
+            res["note"] = (f"{agent['name']} 由它的桌面版自己更新；模型列表每次连接都会刷新，在模型菜单的 WorkBuddy 一栏里选" if agent_id == "workbuddy"
                            else f"{agent['name']} 的命令行由它自己的安装程序升级，这里只刷新模型列表")
         if not acp.resolve_command(agent):
             raise UpdateError(f"本机没有找到 {agent['command']}，先按引导安装")

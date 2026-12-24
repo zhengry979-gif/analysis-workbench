@@ -77,7 +77,7 @@
     {
       "id": "workbuddy",
       "name": "WorkBuddy",
-      "vendor": "腾讯",
+      "vendor": "",
       "command": "WorkBuddy",
       "args": [],
       "package": "https://www.workbuddy.cn/",
@@ -93,7 +93,7 @@
       "browser_login": "internal"
     }
   ],
-  "_models说明": "GPT / Gemini 的版本号会自动跟随：value 形如「前缀-版本号-系列名」的条目，工作台会换成代理报出的该系列最新版（model_follow.py），这里写的版本只是查不到时的兜底，id 只是稳定的键，出新版本不用改这里。对话框里可选的模型白名单。agent 指由哪个 ACP 代理运行，value 是该代理 configOptions 里 model 的取值；efforts 只作未连接时的展示兜底，连接后以代理实时给出的思考强度列表为准。",
+  "_models说明": "GPT / Gemini 的版本号会自动跟随：value 形如「前缀-版本号-系列名」的条目，工作台会换成代理报出的该系列最新版（model_follow.py），这里写的版本只是查不到时的兜底，id 只是稳定的键，出新版本不用改这里。对话框里可选的模型白名单。agent 指由哪个 ACP 代理运行，value 是该代理 configOptions 里 model 的取值；efforts 只作未连接时的展示兜底，连接后以代理实时给出的思考强度列表为准。 WorkBuddy 的模型不写在这里，登录后按账号自动读取（workbuddy.py）。",
   "models": [
     {
       "id": "claude-opus-5-5",
@@ -246,32 +246,6 @@
         {
           "value": "xhigh",
           "name": "Extra"
-        }
-      ]
-    },
-    {
-      "id": "workbuddy-default",
-      "name": "WorkBuddy 默认",
-      "vendor": "腾讯 WorkBuddy",
-      "agent": "workbuddy",
-      "value": "",
-      "default_effort": "high",
-      "efforts": [
-        {
-          "value": "low",
-          "name": "Low"
-        },
-        {
-          "value": "medium",
-          "name": "Medium"
-        },
-        {
-          "value": "high",
-          "name": "High"
-        },
-        {
-          "value": "xhigh",
-          "name": "Xhigh"
         }
       ]
     }

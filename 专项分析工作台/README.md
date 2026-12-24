@@ -51,10 +51,10 @@
 | Claude | `npm i -g @agentclientprotocol/claude-agent-acp@0.119.0` | 面板点「登录」，或运行 `claude-agent-acp --cli auth login --claudeai` |
 | Codex | `npm i -g @agentclientprotocol/codex-acp@2.16.1` | `codex login`（复用 `~/.codex` 的 ChatGPT 登录） |
 | Antigravity | Antigravity CLI `agy`，以 `agy acp` 运行 | 面板点「登录」，或运行 `agy acp --login` |
-| WorkBuddy | 桌面版自带，装好 [WorkBuddy](https://www.workbuddy.cn/) 就行，不用另装；桌面版不需要开着 | 面板点「登录」，在打开的网页里用平时的方式登录（微信、手机号、iOA 等） |
+| WorkBuddy | 桌面版自带，装好 [WorkBuddy](https://www.workbuddy.cn/) 就行，不用另装；桌面版不需要开着 | 在模型菜单的 WorkBuddy 一栏点「连接并选择模型」：桌面版登录过的直接列出模型，没登录的会打开浏览器登录 |
 
 - 四个按需安装，装了哪个就能用哪个；都不装时除 Agent 对话外的功能照常可用。
 - 没装时在对话面板里选对应模型，会出现安装与登录引导；装好后点「重新检测」。模型菜单底部的「更新模型」可把连接程序升到最新版并刷新模型列表。
-- WorkBuddy 即使桌面版已经登录，这里也要单独登录一次，用的是同一个账号的积分；登录信息存在用户目录的 `.analysis-workbench/workbuddy/`。账号里能用的模型在连上一次后自动列出：打开模型菜单，点「WorkBuddy 默认」下面的「全部 WorkBuddy 模型」，可按名字筛选，右侧是积分倍率。装在非默认位置又没有识别到时，设环境变量 `WORKBENCH_WORKBUDDY_APP` 为安装目录。
+- WorkBuddy 的登录和桌面版共用，用的是同一个账号的积分。没有默认模型，要在模型菜单里选定一个才能发送；可按名字筛选，右侧是积分倍率。装在非默认位置又没有识别到时，设环境变量 `WORKBENCH_WORKBUDDY_APP` 为安装目录。
 - 要换用其他 Antigravity 应用，设置环境变量 `WORKBENCH_ANTIGRAVITY_APP`。
 - 模型白名单在 `app/agents.json` 的 `models`，改后刷新页面即可。

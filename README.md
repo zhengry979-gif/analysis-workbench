@@ -54,9 +54,9 @@ Mac 提示无法验证开发者时，到「系统设置 → 隐私与安全性�
 | Codex | Node.js 和 ChatGPT 订阅 |
 | Antigravity | Antigravity 命令行和 Google 账号 |
 
-用 WorkBuddy 时，在 Agent 面板的模型菜单里选「WorkBuddy 默认」，发一条消息，再按提示点「登录」。桌面版已经登录的，这里也要单独登录一次。连上之后，点模型菜单里的「全部 WorkBuddy 模型」可以换成账号里的其他模型。
+用 WorkBuddy 时，在 Agent 面板的模型菜单里找到 WorkBuddy 一栏，点「连接并选择模型」。桌面版登录着的，会直接列出你账号里的模型；没登录的，会打开登录页。没有默认模型，选定一个具体模型后才能发送。
 
-WorkBuddy 连接目前只在 Mac 上测通过，Windows 还没有在真机上试过。
+WorkBuddy 连接还没有在 Windows 真机上试过。
 
 ## 哪些要自己接
 

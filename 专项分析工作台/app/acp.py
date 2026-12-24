@@ -498,8 +498,6 @@ class ChatSession:
 
     def _boot(self) -> None:
         try:
-            if self.agent["id"] == "workbuddy" and resolve_command(self.agent) and not workbuddy.signed_in():
-                raise RpcError(-32000, "这台电脑上还没有登录过")
             self.spawn()
             self._new_session()
         except RpcError as e:
@@ -530,7 +528,7 @@ class ChatSession:
         for _o in self.config_options or []:
             if isinstance(_o, dict) and _o.get("category") == "model":
                 if self.agent["id"] == "workbuddy":
-                    workbuddy.note_models(_flat_options(_o), str(_o.get("currentValue") or ""))
+                    workbuddy.note_models(_flat_options(_o))
                 else:
                     model_follow.note(self.agent["id"], _flat_options(_o))
         tier = ((res.get("_meta") or {}).get("antigravity") or {}).get("tier") or {}
@@ -597,7 +595,6 @@ class ChatSession:
 
     def _auth_message(self, e: RpcError) -> str:
         if self.agent["id"] == "workbuddy":
-            workbuddy.forget()
             return f"需要登录 WorkBuddy：{self.agent.get('login_hint', '')}。"
         return f"需要登录 {self.agent['name']}：{self.agent.get('login_hint', '')}。登录后点「重新连接」。（代理信息：{e.message}）"
 

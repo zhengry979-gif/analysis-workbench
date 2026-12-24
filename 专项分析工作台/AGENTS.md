@@ -29,7 +29,7 @@
 1. 站内写入只允许：进行中专项 + 最新版 Markdown 主稿，以及同一专项里的过程资料（`过程资料-<名称>.md`，稿件页的子页面，见 `subpage.js`）。已完成专项、历史 vN、HTML 交付稿一律只读，由服务端强制。
 2. 每次写入前都先把原文件复制到 `.workbench/history/`，再原子替换。Agent 用自带工具直接改文件时，网站检测到内容变化会补存修改前的版本。
 3. ACP 代理经网站写文件（`fs/write_text_file`）只能写当前会话所属的进行中专项目录。已完成专项与未绑定专项的对话默认切到代理的只读模式。旧的快讯专用对话（`report_id` 以 `f:` 开头，v1.59 起页面不再新开；现在快讯页用随页面板，按未绑定专项处理）例外：可写，但经网站代写的范围只有 `审稿台/<事件编号>.md` 和 `news-workflow/runs/manual/`，且开场说明禁止它发群和登记审批（`flash.agent_write_allowed`、`flash.agent_preface`）。
-4. 启动代理前会移除 `ANTHROPIC_API_KEY`、`OPENAI_API_KEY`、`GEMINI_API_KEY` 等变量，确保使用订阅登录额度。网站不读取、不打印任何凭据，登录由本人在终端完成（WorkBuddy 在浏览器里授权，登录信息由它的命令行存在项目外的 `~/.analysis-workbench/workbuddy/`，不要改到项目或网盘里）。
+4. 启动代理前会移除 `ANTHROPIC_API_KEY`、`OPENAI_API_KEY`、`GEMINI_API_KEY` 等变量，确保使用订阅登录额度。网站不读取、不打印任何凭据，登录由本人在终端完成（WorkBuddy 在浏览器里授权，登录信息由它自己保存、和桌面版共用；它的 `authenticate` 会先注销已有登录，只在确认没登录时调用，测试登录流程必须设 `WORKBENCH_WORKBUDDY_HOME` 隔离）。
 5. 修改 `base.css` 或 `dev-inspector.js` 时，先看测评网站的对应文件是否已有更新，保持两站一致。
 6. 每周一游的演示稿和上传来的文件一律经 `DeckHandler` 的端口提供，不要改成由主端口提供：这些网页带脚本，同源后能调用工作台的写接口和 Agent。
 7. 发群的审批底线见[项目总入口](../AGENTS.md)第二节。代码侧只起子进程调用 `news-workflow/scripts/sender.py` 发送，不要加任何自动发送、批量发送或绕过「快讯」页确认框的入口；不要在测试里对真实群调用发送。

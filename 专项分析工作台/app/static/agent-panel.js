@@ -1,6 +1,6 @@
 // Agent 对话面板：经本机服务的 ACP 客户端连接 Claude / Codex / Gemini，使用各自订阅登录额度。
 import { api, send, esc, markdown, toast, relTime, ICONS } from "./util.js";
-import { mountSetupGuide, openAgentLogin, openAgentUpdate } from "./agent-update.js";
+import { mountSetupGuide, openAgentLogin, openAgentSetup, openAgentUpdate } from "./agent-update.js";
 
 const LS_AGENT = "wb.agent.last";
 const LS_DOCK_CHAT = "wb.dock.chat"; // 随页面板当前对话的 id：刷新后接回（网站重启后失效）
@@ -57,7 +57,10 @@ const ICON_CHECK = '<svg class="pi-check" viewBox="0 0 24 24" fill="none" stroke
 const SPARK_GEMINI = '<svg class="ag-brand-spark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ag-g-spark" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4285F4"/><stop offset="45%" stop-color="#34A853"/><stop offset="75%" stop-color="#FBBC05"/><stop offset="100%" stop-color="#EA4335"/></linearGradient></defs><path fill="url(#ag-g-spark)" d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z"/></svg>';
 const ICON_CLAUDE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#D97757" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g></svg>';
 const sparkSolid = (color) => `<svg class="ag-brand-spark" viewBox="0 0 24 24" aria-hidden="true"><path fill="${esc(color || "#7f4bf3")}" d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z"/></svg>`;
-function modelIcon(idOrName, fallbackColor) {
+const LOGO_WORKBUDDY = `<img class="ag-logo" src="${new URL("./workbuddy-logo.png", import.meta.url).pathname}" alt="">`;
+// 经 WorkBuddy 用的模型一律用它的 logo，好和直连的 Claude、GPT 区分开
+function modelIcon(idOrName, fallbackColor, agentId) {
+  if (agentId === "workbuddy") return LOGO_WORKBUDDY;
   const s = String(idOrName || "").toLowerCase();
   if (s.includes("gemini")) return SPARK_GEMINI;
   if (s.includes("claude")) return ICON_CLAUDE;
@@ -441,7 +444,8 @@ export class AgentPanel {
       return;
     }
     if (!this.models.some((m) => m.id === this.modelId)) {
-      this.modelId = (this.models.find((m) => m.agent === this.agentId) || this.models[0])?.id || null;
+      // WorkBuddy 没有默认模型：上次选的不在了就空着，等本人重新选
+      this.modelId = this.agentId === "workbuddy" ? null : (this.models.find((m) => m.agent === this.agentId) || this.models[0])?.id || null;
     }
     const m0 = this._curModel();
     if (m0) this.agentId = m0.agent;
@@ -480,7 +484,7 @@ export class AgentPanel {
 
   // ------------------------------------------------------------ 统一模型选择
   _curModel() {
-    return this.models.find((m) => m.id === this.modelId) || this.models.find((m) => m.agent === this.agentId) || null;
+    return this.models.find((m) => m.id === this.modelId) || (this.agentId === "workbuddy" ? null : this.models.find((m) => m.agent === this.agentId)) || null;
   }
 
   _effortPref(m) {
@@ -505,7 +509,7 @@ export class AgentPanel {
   // 输入框按钮上显示的模型与思考强度
   _display() {
     const m = this._curModel();
-    if (!m) return null;
+    if (!m) return this.agentId === "workbuddy" ? { m: null, name: "选择模型", effVal: "", effName: "" } : null;
     let name = m.name;
     let effVal = this._effortPref(m);
     const mo = this._liveOpt("model");
@@ -538,7 +542,7 @@ export class AgentPanel {
       t.title = m && a ? `${m.name}：由 ${a.name} 代理运行，使用${a.quota}` : "";
     }
     const spark = this.$(".ag-spark-slot");
-    if (spark) spark.innerHTML = modelIcon(m?.name || a?.name, a?.color);
+    if (spark) spark.innerHTML = modelIcon(m?.name || a?.name, a?.color, a?.id);
     const fb = this.$(".ag-model-fallback");
     if (fb) fb.textContent = m ? m.name : (a?.name || "");
   }
@@ -696,6 +700,21 @@ export class AgentPanel {
     }
     const moreBtn = e.target.closest("[data-model-view]");
     if (moreBtn) return this._renderModelMenu(moreBtn.dataset.modelView);
+    const wbOpen = e.target.closest("[data-wb-open]");
+    if (wbOpen) {
+      const wa = this.agents.find((x) => x.id === "workbuddy");
+      try { this.$(`#${this.cfgMenuId}`)?.hidePopover(); } catch {}
+      // 装好或登录好以后接着把模型列表打开，不动当前对话
+      const next = async () => {
+        await this._reloadAgents();
+        this._applyConfig(this.chat?.config_options || this._idleOpts(), { idle: !this.chat });
+        const btn = this.$("[data-combo-btn]");
+        if (!btn) return;
+        this.menuBtn = btn;
+        this._renderModelMenu(this.models.some((m) => m.agent === "workbuddy") ? "more" : "main");
+      };
+      return wbOpen.dataset.wbOpen === "setup" ? openAgentSetup(wa, next) : openAgentLogin(wa, next);
+    }
     const modelPick = e.target.closest("[data-pick-model]");
     if (modelPick) {
       try { this.$(`#${this.cfgMenuId}`)?.hidePopover(); } catch {}
@@ -909,11 +928,13 @@ export class AgentPanel {
     }
     const a = this.agents.find((x) => x.id === this.agentId);
     if (a && !a.installed) return toast(`未安装 ${a.name} 的 ACP 代理`, "error");
+    if (this.agentId === "workbuddy" && !this.chat?.preset && !this._curModel()) return this._askWorkBuddyModel();
     try {
       const fresh = !this.chat || this.chat.status === "error";
       if (fresh) await this._create();
       await this._waitReady();
       if (fresh) await this._applyPrefs();
+      await this._ensureWorkBuddyModel();
       // 随页面板：当前页面选中的条目排在最前；同一条在本对话里只发一次
       const page = this._pageCtx();
       const pageNew = page && page.text !== this.pageSent ? page : null;
@@ -938,6 +959,25 @@ export class AgentPanel {
     } catch (e) {
       toast(e.message, "error");
     }
+  }
+
+  // WorkBuddy 自己会退回「自动」，这里不许：没选、或选的那个账号里已经没有了，都停下来让本人选
+  _askWorkBuddyModel(msg = "先选一个 WorkBuddy 模型再发送") {
+    this.modelId = null;
+    if (msg) toast(msg, "error");
+    this._renderHead();
+    this._applyConfig(this.chat?.config_options || this._idleOpts(), { idle: !this.chat });
+    const btn = this.$("[data-combo-btn]");
+    if (btn) this._openComboPopover(btn);
+  }
+
+  async _ensureWorkBuddyModel() {
+    if (this.chat?.agent !== "workbuddy" || this.chat.preset) return;
+    const m = this._curModel();
+    if (m && this._liveOpt("model")?.currentValue !== m.value) await this._applyModelToChat(m, this._effortPref(m));
+    if (m && this._liveOpt("model")?.currentValue === m.value) return;
+    this._askWorkBuddyModel(""); // 提示由下面抛出的错误给
+    throw new Error(m ? `${m.name} 现在用不了，请换一个模型` : "先选一个 WorkBuddy 模型再发送");
   }
 
   async _waitReady() {
@@ -1038,9 +1078,9 @@ export class AgentPanel {
     const parts = [];
     const d = this._display();
     if (d) {
-      const a = this.agents.find((x) => x.id === d.m.agent);
+      const a = this.agents.find((x) => x.id === (d.m?.agent || this.agentId));
       const spark = this.$(".ag-spark-slot");
-      if (spark) spark.innerHTML = modelIcon(d.m.name, a?.color);
+      if (spark) spark.innerHTML = modelIcon(d.name, a?.color, a?.id);
       parts.push(`<button type="button" class="ag-pick-btn" data-combo-btn aria-label="选择模型与思考强度"><span class="lbl">${esc(d.name)}</span>${d.effName ? `<span class="sub">${esc(d.effName)}</span>` : ""}${ICON_CHEV}</button>`);
     }
     for (const { label, opt } of shown.filter((x) => x.cat !== "model" && x.cat !== "thought_level")) {
@@ -1157,12 +1197,12 @@ export class AgentPanel {
     if (!menu) return;
     const d = this._display();
     const cur = d?.m;
-    this.hoveredModel = cur?.id || this.models[0].id;
+    this.hoveredModel = view === "more" ? (cur?.agent === "workbuddy" ? cur.id : null) : cur?.id || null;
     const rowOf = (m) => {
       const a = this.agents.find((x) => x.id === m.agent);
       const isCur = m.id === cur?.id;
       return `<button type="button" class="ag-model-row${m.id === this.hoveredModel ? " is-hover" : ""}${a && !a.installed ? " missing" : ""}" role="menuitemradio" aria-checked="${isCur}" data-hover-model="${esc(m.id)}" data-pick-model="${esc(m.id)}" title="${esc(a ? `${m.more ? `${m.name} · ` : ""}由 ${a.name} 代理运行 · ${a.quota}${a.installed ? "" : "（未安装）"}` : "")}">
-        <span class="mi-ico">${modelIcon(m.name, a?.color)}</span>
+        <span class="mi-ico">${modelIcon(m.name, a?.color, m.agent)}</span>
         <span class="mi-name">${esc(m.name)}</span>
         ${isCur && d.effName ? `<span class="mi-effort">${esc(d.effName)}</span>` : ""}
         <span class="mi-spacer"></span>
@@ -1171,7 +1211,6 @@ export class AgentPanel {
       </button>`;
     };
     const wb = this.models.filter((m) => m.agent === "workbuddy");
-    const wbMore = wb.filter((m) => m.more);
     if (view === "more") {
       menu.innerHTML = `<div class="ag-model-card is-more"><div class="ag-more-top"><button type="button" class="ag-more-back" data-model-view="main">返回</button><input type="search" data-more-filter placeholder="筛选模型" aria-label="筛选模型" autocomplete="off"></div>
         <div data-more-list>${wb.map(rowOf).join("")}</div><p class="ag-more-none" hidden>没有匹配的模型</p><div class="ag-model-note">倍数是 WorkBuddy 标的积分消耗倍率，越小越省</div></div><div class="ag-effort-card" data-effort-card></div>`;
@@ -1181,19 +1220,25 @@ export class AgentPanel {
       menu.querySelector('.ag-model-row[aria-checked="true"]')?.scrollIntoView({ block: "nearest" });
       return;
     }
-    const wbAgent = this.agents.find((x) => x.id === "workbuddy");
-    const wbFoot = wbMore.length ? `<button type="button" class="ag-model-more" data-model-view="more">全部 WorkBuddy 模型（${wb.length}）</button>`
-      : wbAgent?.installed ? '<div class="ag-model-note">登录并连上一次后，这里可以选账号里的其他模型</div>' : "";
     const recent = this._recentMore();
-    const shown = this.models.filter((m) => !m.more || m.id === cur?.id || recent.includes(m.id));
+    const shown = this.models.filter((m) => m.agent !== "workbuddy");
     const vendors = [...new Set(shown.map((m) => m.vendor))];
-    const rows = vendors.map((v) => `<div class="ag-vendor-head">${esc(v)}</div>` + shown.filter((m) => m.vendor === v).map(rowOf).join("") + (wb.some((m) => m.vendor === v) ? wbFoot : "")).join("");
+    let rows = vendors.map((v) => `<div class="ag-vendor-head">${esc(v)}</div>` + shown.filter((m) => m.vendor === v).map(rowOf).join("")).join("");
+    const wbAgent = this.agents.find((x) => x.id === "workbuddy");
+    if (wbAgent) {
+      // 一级菜单只留正在用的和最近选过的；没有默认项，其余点进去选
+      const mine = wb.filter((m) => m.id === cur?.id || recent.includes(m.id));
+      const [act, label] = !wbAgent.installed ? ['data-wb-open="setup"', "安装 WorkBuddy"]
+        : !wb.length ? ['data-wb-open="login"', "连接并选择模型"]
+        : ['data-model-view="more"', mine.length ? "全部模型" : "选择模型"];
+      rows += `<div class="ag-vendor-head">WorkBuddy</div>${mine.map(rowOf).join("")}<button type="button" class="ag-model-row" ${act}><span class="mi-ico">${LOGO_WORKBUDDY}</span><span class="mi-name">${label}</span><span class="mi-spacer"></span>${wb.length && wbAgent.installed ? `<span class="mi-effort">${wb.length} 个</span>` : ""}${ICON_CHEV_R}</button>`;
+    }
     const note = this.chat && this.chatTurns > 0 ? '<div class="ag-model-note">换成其他厂商的模型会开新会话，并把前文带过去</div>' : "";
     menu.innerHTML = `<div class="ag-model-card"><div class="ag-perm-head">Model</div>${rows}${note}<button type="button" class="ag-model-foot" data-act="agent-update">更新模型</button></div><div class="ag-effort-card" data-effort-card></div>`;
     this._renderEffortCard();
     this._showAnchoredMenu(menu, this.menuBtn, true);
-    // 正在用 WorkBuddy 时它在菜单底部，滚到能看见「全部 WorkBuddy 模型」
-    if (cur?.agent === "workbuddy") menu.querySelector(".ag-model-foot")?.scrollIntoView({ block: "nearest" });
+    // 正在用 WorkBuddy 时它在菜单底部，滚到能看见它
+    if ((cur?.agent || this.agentId) === "workbuddy") menu.querySelector(".ag-model-foot")?.scrollIntoView({ block: "nearest" });
   }
 
   _filterMoreModels(q) {
@@ -1211,9 +1256,11 @@ export class AgentPanel {
   _renderEffortCard() {
     const card = this.$(`#${this.cfgMenuId} [data-effort-card]`);
     const m = this.models.find((x) => x.id === this.hoveredModel);
-    if (!card || !m) return;
+    if (!card) return;
+    card.style.visibility = m ? "" : "hidden"; // 留着位置，免得出现时列表横移
+    if (!m) return;
     const d = this._display();
-    const curEff = d?.m.id === m.id ? d.effVal : this._effortPref(m);
+    const curEff = d?.m?.id === m.id ? d.effVal : this._effortPref(m);
     card.innerHTML = `<div class="ag-perm-head">Thinking effort</div>` +
       this._effortsFor(m).map((x) => `<button type="button" class="ag-perm-item" role="menuitemradio" aria-checked="${x.value === curEff}" data-pick-effort="${esc(x.value)}"><span class="pi-body"><span class="pi-title">${esc(x.name || x.value)}</span></span>${ICON_CHECK}</button>`).join("");
   }
@@ -1735,7 +1782,7 @@ export class AgentPanel {
         if (this.chat.agent === "workbuddy") {
           const mo = this._liveOpt("model");
           const known = new Set(this.models.filter((m) => m.agent === "workbuddy").map((m) => m.value));
-          if (mo && flatOpts(mo).some((x) => !known.has(x.value))) this._reloadAgents();
+          if (mo && flatOpts(mo).some((x) => x.value !== "auto" && !known.has(x.value))) this._reloadAgents();
         }
         this._setStatus("ready", `已连接${ev.agent_info?.version ? ` · v${ev.agent_info.version}` : ""}`);
         if (this.actPhase === "connecting") this._clearActivity();
